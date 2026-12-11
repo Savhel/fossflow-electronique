@@ -1,0 +1,4 @@
+diagrammes/
+__pycache__/
+pack/electronique.ts
+.env

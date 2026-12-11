@@ -1,0 +1,19 @@
+services:
+  fossflow:
+    build: .
+    image: fossflow-electronique:local
+    container_name: fossflow-electronique
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PORT:-8080}:80"
+    environment:
+      - NODE_ENV=production
+      - ENABLE_SERVER_STORAGE=true
+      - STORAGE_PATH=/data/diagrams
+      - ENABLE_GIT_BACKUP=false
+      - HTTP_AUTH_USER=${HTTP_AUTH_USER:-}
+      - HTTP_AUTH_PASSWORD=${HTTP_AUTH_PASSWORD:-}
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+    volumes:
+      - ./diagrammes:/data/diagrams
