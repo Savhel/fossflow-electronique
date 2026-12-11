@@ -1,6 +1,6 @@
 # FossFLOW électronique
 
-FossFLOW auto-hébergé avec un pack de 425 icônes isométriques pour l'électronique, l'électricité, les réseaux, l'informatique, l'IA, le DevOps, la cybersécurité, le trafic routier et la vidéosurveillance, dessinées dans le style des icônes d'origine (contour sombre, trois faces ombrées, ombre portée).
+FossFLOW auto-hébergé avec un pack de 561 icônes isométriques pour l'électronique, l'électricité, les réseaux, l'informatique, l'IA, le DevOps, la cybersécurité, le trafic routier et la vidéosurveillance, dessinées dans le style des icônes d'origine (contour sombre, trois faces ombrées, ombre portée).
 
 ## Lancer
 
@@ -16,21 +16,23 @@ Pour protéger l'accès par mot de passe (utile si la machine est joignable depu
 
 ## Les icônes
 
+Si une mise à jour du pack n'apparaît pas dans le navigateur, recharger la page une fois : l'image désactive le cache hors ligne de FossFLOW, qui gardait l'ancienne version.
+
 Dans la barre de gauche de l'éditeur, les icônes sont rangées par catégorie :
 
 | Catégorie | Exemples |
 |---|---|
-| Électronique · Passifs | résistances, condensateurs, bobines, quartz, fusibles, relais |
-| Électronique · Semi-conducteurs | diodes, LED, transistors, MOSFET, régulateurs, circuits DIP, microcontrôleurs |
-| Électronique · Cartes | Arduino Uno/Nano/Mega, ESP32, ESP8266, Raspberry Pi et Pico, STM32, plaques d'essai, FPGA |
-| Électronique · Modules | relais, drivers moteur, convertisseurs, chargeurs, LoRa, GSM, GPS, CAN, RTC, SD |
-| Électronique · Capteurs | température, humidité, distance, mouvement, gaz, courant, RFID, caméra |
-| Électronique · Affichage et IHM | LCD, OLED, TFT, matrice LED, rubans, 7 segments, e-paper, buzzer |
-| Électronique · Connectique et boîtiers | borniers, barrettes, Dupont, USB, RJ45, XT60, jacks, boîtiers |
+| Électronique · Passifs | résistances (dont puissance, réseau SIP), condensateurs (céramique, électrolytique, tantale, CMS), bobines, ferrite, quartz, fusibles (dont réarmable), relais, ILS, potentiomètres (glissière, multitours) |
+| Électronique · Semi-conducteurs | diodes (Schottky, Zener, TVS), LED (dont IR, UV), phototransistor, transistors, MOSFET, IGBT, thyristor, triac, régulateurs (dont LDO), circuits DIP (555, LM393, 74HC00, L293D, MAX232, EEPROM, ATtiny85), QFN, BGA, flash SPI, support de CI |
+| Électronique · Cartes | Arduino Uno/Nano/Mega/Pro Mini, ESP32 (DevKit, CAM, C3), ESP8266, Wemos D1 mini, Raspberry Pi, Zero et Pico, Jetson, micro:bit, Teensy, STM32 (Blue Pill, Nucleo), BeagleBone, shield moteur, HAT, plaques d'essai, FPGA |
+| Électronique · Modules | relais, drivers moteur (L298N, A4988, TB6612), PCA9685, convertisseurs, chargeurs, LoRa, GSM, 4G/NB-IoT, Zigbee, UWB, NFC, 433 MHz, GPS, CAN, RS485, RS232, USB-série, HX711, INA219, DAC, variateur, RTC, SD |
+| Électronique · Capteurs | température (dont LM35, PT100), humidité, distance, LiDAR, radar, mouvement, IMU, gaz, particules, couleur, lumière, UV, son, vibration, gestes, cardiaque, pH, qualité de l'eau, force, jauge de contrainte, courant, tension, pression, capteurs industriels (inductif, photoélectrique), empreinte, RFID, caméra |
+| Électronique · Affichage et IHM | LCD (dont graphique, Nokia 5110), OLED, TFT, écran rond, écran tactile, matrice et panneau LED, bargraphe, rubans, 7 segments, e-paper, Nixie, galvanomètre, buzzer, boutons (arcade, industriels), sélecteur, boîte à boutons, pupitre IHM, colonne lumineuse |
+| Électronique · Connectique et boîtiers | borniers (dont enfichables, rail DIN), barrettes, IDC, FPC, Dupont, USB, HDMI, RJ45, DB9, M12, GX16, coaxial SMA, XT60, Anderson, MC4, jacks, cosses, gaine, goulotte, presse-étoupe, boîtiers |
 | Énergie | piles, accus, LiPo, batteries, panneau solaire, éolienne, alimentations (dont labo), onduleurs |
 | Électrique · Installation | disjoncteurs, différentiel, contacteurs, tableau, armoire, prises, câbles, automate, borne VE |
 | Actionneurs | moteurs DC, servo, pas-à-pas, brushless, ventilateur, pompe, électrovanne, vérin |
-| Mesure et atelier | multimètre, oscilloscope, générateur de fonctions, analyseur logique, fer et station de soudage, imprimante 3D |
+| Mesure et atelier | multimètre, oscilloscope, générateur de fonctions, analyseur logique et de spectre, LCR-mètre, charge électronique, caméra thermique, fer, station de soudage et à air chaud, pompe, étain, microscope, pinces, tournevis, pied à coulisse, troisième main, poste antistatique, imprimante 3D, CNC, graveuse laser |
 | Réseau et télécoms | routeurs (Wi-Fi, 4G), switchs 24/48 ports, points d'accès, box, pare-feu, baie, brassage, fibre, SFP, PoE, antenne relais, parabole, satellite, Internet, NAS |
 | Salle informatique et serveurs | baies et rangées de baies, serveurs 1U/2U/tour/lames, stockage, climatisation, KVM, postes, écrans, disques, SSD, bandes LTO, faux plancher, chemins de câbles |
 | IA, ML et Deep Learning | GPU, serveur et cluster GPU, puce IA, réseaux de neurones (dense, convolutif, transformer), LLM, jeux de données, base vectorielle, agents, graphe de connaissances |

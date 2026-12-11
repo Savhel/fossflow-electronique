@@ -4858,3 +4858,1263 @@ def _(s):
     s.ell('z', (0, 0, 14.02), 6.6, '#ECEFF1')
     s.text('z', (0, 0, 14.03), '0042 m³', 2.8, '#263238')
     s.cyl('z', (-6, -6, 14), .8, 8, '#263238')
+
+
+# =============================================================================
+# ÉLECTRONIQUE : COMPLÉMENTS
+# =============================================================================
+
+# ---- Passifs ----------------------------------------------------------------
+
+@icone(PASSIFS, 'resistance-puissance', 'Résistance de puissance (céramique)', mag=1.3)
+def _(s):
+    s.polyline([(-30, 0, 0), (-30, 0, 7), (-18, 0, 7)], SILVER, 1.4, outline=True)
+    s.polyline([(18, 0, 7), (30, 0, 7), (30, 0, 0)], SILVER, 1.4, outline=True)
+    s.box(-18, -6, 1, 36, 12, 12, '#F5F5F0', top='#FFFFFF')
+    s.text('y', (0, 6, 9), '5W 10Ω J', 3.6, '#37474F')
+    s.text('z', (0, 0, 13), 'RX27', 3.4, '#90A4AE')
+
+
+@icone(PASSIFS, 'reseau-resistances', 'Réseau de résistances (SIP)', mag=1.5)
+def _(s):
+    legs_down(s, [-12 + i * 3 for i in range(9)], 0, 6)
+    s.box(-14, -1.6, 6, 28, 3.2, 12, '#F0C33C')
+    s.text('y', (0, 1.6, 12), 'A103J', 3.6, '#3A2A10')
+    s.ell('y', (-11.5, 1.62, 15.5), .8, '#3A2A10', stroke=None, n=10)
+
+
+@icone(PASSIFS, 'condensateur-tantale', 'Condensateur tantale', mag=1.8)
+def _(s):
+    legs_down(s, (-2.5, 2.5), 0, 10)
+    s.cyl('y', (0, -2.5, 16), 6, 5, '#F2B705')
+    s.text('y', (0, 2.5, 16), '10µ', 3.4, '#5A3D00')
+    s.text('y', (-4, 2.5, 20), '+', 3, '#5A3D00')
+
+
+@icone(PASSIFS, 'condensateur-cms', 'Condensateurs CMS', mag=1.6)
+def _(s):
+    board(s, -16, -12, 0, 32, 24, PCB_GREEN, holes=False)
+    for x, y in ((-8, -4), (2, -4), (-8, 5), (2, 5)):
+        smd(s, x, y, 2.5, col='#B08A5A', dx=5, dy=2.6)
+    smd(s, 11, 0, 2.5, col='#F2B705', dx=4, dy=3.2, ends='#6D4C41')
+
+
+@icone(PASSIFS, 'ferrite', 'Ferrite antiparasite', mag=1.3)
+def _(s):
+    s.cyl('x', (-34, 0, 6), 2.2, 68, '#2B2B2B', n=20)
+    s.cyl('x', (-10, 0, 6), 7, 20, '#5F6670', capcol='#787F88')
+    s.seg((-10, 0, 13.1), (10, 0, 13.1), '#4A5058', w=.8)
+
+
+@icone(PASSIFS, 'inductance-radiale', 'Self de choc (inductance radiale)', mag=1.7)
+def _(s):
+    legs_down(s, (-3, 3), 0, 5)
+    s.cyl('z', (0, 0, 5), 7, 2, '#3A3A3A')
+    s.cyl('z', (0, 0, 7), 6, 10, COPPER, cap=False)
+    for z in range(8, 17, 2):
+        s.patch((0, 0), 6.05, z, z + .6, -40, 140, dark(COPPER, .3))
+    s.cyl('z', (0, 0, 17), 7, 2, '#3A3A3A', capcol='#4A4A4A')
+
+
+variant(PASSIFS, 'fusible-rearmable', 'Fusible réarmable (PTC)', _disc, '#F2C230', 'X50', 10)
+
+
+@icone(PASSIFS, 'relais-ils', 'Interrupteur à lame souple (ILS)', mag=1.25)
+def _(s):
+    s.seg((-36, 0, 6), (-18, 0, 6), SILVER, w=1.3, outline=True)
+    s.seg((18, 0, 6), (36, 0, 6), SILVER, w=1.3, outline=True)
+    s.seg((-18, 0, 6), (3, 0, 6.6), '#B0BEC5', w=1.6)
+    s.seg((-3, 0, 5.4), (18, 0, 6), '#B0BEC5', w=1.6)
+    s.cyl('x', (-18, 0, 6), 4.6, 36, '#B3E5FC', capcol='#D6F1FC', opacity=.45)
+
+
+@icone(PASSIFS, 'potentiometre-glissiere', 'Potentiomètre à glissière', mag=1.2)
+def _(s):
+    for x in (-24, 24):
+        s.box(x - 1, -1, 0, 2, 2, 4, SILVER, sw=.3)
+    s.box(-28, -6, 4, 56, 12, 7, '#37474F', top='#455A64')
+    fz(s, -22, 22, -1, 1, 11.02, '#1E1E1E', stroke=None)
+    s.box(4, -1, 11, 2, 2, 8, SILVER)
+    s.box(0, -5, 19, 10, 10, 6, '#ECEFF1')
+    s.seg((5, -5, 25.02), (5, 5, 25.02), '#90A4AE', w=1)
+
+
+@icone(PASSIFS, 'potentiometre-multitours', 'Potentiomètre multitours', mag=1.7)
+def _(s):
+    legs_down(s, (-4, 0, 4), 2, 4)
+    s.box(-9, -4, 4, 18, 8, 18, '#2F6FD6')
+    s.cyl('x', (9, 0, 18), 2, 2.4, '#C9A227', capcol='#E0BC40')
+    s.seg((11.5, 0, 16.6), (11.5, 0, 19.4), '#6D5400', w=.6)
+    s.text('y', (0, 4, 13), '3296W', 3, '#FFFFFF')
+    s.text('y', (0, 4, 8.5), '103', 3, '#FFFFFF')
+
+
+@icone(PASSIFS, 'resonateur-ceramique', 'Résonateur céramique', mag=1.9)
+def _(s):
+    legs_down(s, (-3, 0, 3), 0, 6)
+    s.stadium(0, 0, 6, 7, 3, 8, '#F2A33A') if False else None
+    s.cyl('y', (0, -2, 12), 6, 4, '#F2A33A')
+    s.text('y', (0, 2, 12), '16M', 3, '#5A3000')
+
+
+# ---- Semi-conducteurs --------------------------------------------------------
+
+variant(SEMI, 'diode-schottky', 'Diode Schottky', _diode, '#262626', '#D8D8D8')
+variant(SEMI, 'diode-tvs', 'Diode de protection (TVS)', _diode, '#2B2B2B', '#E8A13A')
+variant(SEMI, 'led-infrarouge', 'LED infrarouge', _led, '#9C8FC0')
+variant(SEMI, 'led-uv', 'LED ultraviolette', _led, '#8E5BD6')
+variant(SEMI, 'phototransistor', 'Phototransistor / photodiode', _led, '#3A3A3A')
+
+
+def _to92(s, label):
+    for x in (-4, 0, 4):
+        s.seg((x, 0.5, 0), (x, 0.5, 14), LEG, w=1.2, outline=True)
+    arc = [(7 * math.cos(math.radians(t)), -1 + 7 * math.sin(math.radians(t))) for t in range(0, -181, -15)]
+    s.prism([(7, 3)] + arc + [(-7, 3)], 14, 17, '#2A2A2A')
+    s.text('y', (0, 3, 24), label, 3.8 if len(label) < 6 else 3.2, '#E6E6E6')
+
+
+variant(SEMI, 'reference-tl431', 'Référence de tension TL431', _to92, 'TL431', mag=1.8)
+variant(SEMI, 'transistor-puissance', 'Transistor de puissance (TO-220)', _to220, 'TIP120', 'DARLINGTON', mag=1.5)
+variant(SEMI, 'thyristor', 'Thyristor', _to220, 'TYN612', 'SCR', mag=1.5)
+variant(SEMI, 'regulateur-ldo', 'Régulateur LDO 3,3 V', _to220, 'LM1117', '3.3V LDO', mag=1.5)
+
+
+@icone(SEMI, 'igbt', 'IGBT (TO-247)', mag=1.35)
+def _(s):
+    s.box(-14, -8, 14, 28, 2.4, 40, SILVER)
+    s.ell('y', (0, -5.6, 46), 3.6, '#3A3A3A')
+    s.box(-14, -5.6, 14, 28, 10, 24, '#2A2A2A')
+    for x in (-8, 0, 8):
+        s.box(x - 1.2, -1.5, 0, 2.4, 1.4, 14, SILVER, sw=.3)
+    s.text('y', (0, 4.4, 30), 'IRGP4063', 3.8, '#EDEDED')
+    s.text('y', (0, 4.4, 23), 'IGBT', 3.4, '#BDBDBD')
+
+
+@icone(SEMI, 'transistor-cms', 'Transistor CMS (SOT-23)', mag=1.8)
+def _(s):
+    board(s, -14, -12, 0, 28, 24, PCB_GREEN, holes=False)
+    for x in (-3, 3):
+        s.box(x - .8, -6, 2.5, 1.6, 3, .5, SILVER, stroke=None)
+    s.box(-.8, 3, 2.5, 1.6, 3, .5, SILVER, stroke=None)
+    s.cbox(0, 0, 2.5, 9, 6, 3, '#262626')
+    s.text('z', (0, 0, 5.5), 'J3Y', 2.4, '#CCCCCC')
+
+
+variant(SEMI, 'comparateur-lm393', 'Comparateur LM393', _dipicon, 8, 'LM393', mag=1.6)
+variant(SEMI, 'attiny85', 'Microcontrôleur ATtiny85', _dipicon, 8, 'ATTINY85', '#262626', '#E6E6E6', 7.5, mag=1.4)
+variant(SEMI, 'eeprom', 'Mémoire EEPROM', _dipicon, 8, '24C256', mag=1.6)
+variant(SEMI, 'ampli-audio-lm386', 'Ampli audio LM386', _dipicon, 8, 'LM386', mag=1.6)
+variant(SEMI, 'opto-triac', 'Opto-triac MOC3021', _dipicon, 6, 'MOC3021', '#EDEDED', '#333333', 9, mag=1.6)
+variant(SEMI, 'porte-logique', 'Porte logique 74HC00', _dipicon, 14, '74HC00', '#262626', '#E6E6E6', 5, mag=1.4)
+variant(SEMI, 'driver-l293d', 'Pont en H L293D', _dipicon, 16, 'L293D', '#262626', '#E6E6E6', 4.6, mag=1.4)
+variant(SEMI, 'convertisseur-max232', 'Interface série MAX232', _dipicon, 16, 'MAX232', '#262626', '#E6E6E6', 4.6, mag=1.4)
+
+
+@icone(SEMI, 'support-ci', 'Support de circuit intégré', mag=1.5)
+def _(s):
+    for i in range(8):
+        for y in (-8, 8):
+            s.seg((-15.4 + i * 4.4, y, -2), (-15.4 + i * 4.4, y, 2), SILVER, w=1)
+    s.box(-18, -10, 0, 36, 20, 5, '#2B2B2B', top='#3A3A3A')
+    fz(s, -15, 15, -5, 5, 5.02, '#1A1A1A', stroke=None)
+    for i in range(8):
+        for y in (-7.6, 7.6):
+            s.ell('z', (-15.4 + i * 4.4, y, 5.03), .8, '#C9A227', stroke=None, n=10)
+
+
+@icone(SEMI, 'puce-qfn', 'Circuit QFN', mag=1.7)
+def _(s):
+    board(s, -15, -15, 0, 30, 30, PCB_BLACK, holes=False)
+    for i in range(6):
+        for off in (-9, 9):
+            s.box(-5.5 + i * 2, off - .6, 2.5, 1, 1.2, .3, GOLD, stroke=None)
+            s.box(off - .6, -5.5 + i * 2, 2.5, 1.2, 1, .3, GOLD, stroke=None)
+    s.cbox(0, 0, 2.5, 16, 16, 1.6, '#262626')
+    s.ell('z', (-6, -6, 4.1), .8, '#777', stroke=None, n=10)
+    s.text('z', (0, 0, 4.1), 'nRF52', 2.8, '#CCCCCC')
+
+
+@icone(SEMI, 'puce-bga', 'Processeur BGA', mag=1.25)
+def _(s):
+    board(s, -24, -24, 0, 48, 48, PCB_GREEN, holes=False)
+    s.cbox(0, 0, 2.5, 34, 34, 2, '#1F4F2A', top='#2E6B3A')
+    s.cbox(0, 0, 4.5, 26, 26, 2.4, '#B0BEC5', top='#CFD8DC')
+    s.text('z', (0, -3, 6.9), 'SoC', 6, '#546E7A')
+    s.text('z', (0, 5, 6.9), 'ARM A76', 3.4, '#546E7A')
+    for i in range(7):
+        s.ell('z', (-15 + i * 5, 18.5, 2.55), .9, SILVER, stroke=None, n=10)
+
+
+@icone(SEMI, 'memoire-flash', 'Mémoire flash SPI (SOIC-8)', mag=1.8)
+def _(s):
+    board(s, -14, -12, 0, 28, 24, PCB_BLUE, holes=False)
+    for i in range(4):
+        for y, d in ((-5.4, -2), (5.4, 0)):
+            s.box(-4.5 + i * 3, y + d, 2.5, 1, 2, .6, SILVER, stroke=None)
+    s.cbox(0, 0, 2.5, 12, 8, 2.4, '#262626')
+    s.ell('z', (-4.5, -2.5, 4.9), .7, '#777', stroke=None, n=10)
+    s.text('z', (.6, .4, 4.9), 'W25Q64', 2.2, '#CCCCCC')
+
+
+# ---- Cartes ------------------------------------------------------------------
+
+def _devboard(s, L, W, col, pitch=3.2, z0=7, rows=2, holes=False):
+    if rows:
+        for y in (-W / 2 + 1.5, W / 2 - 1.5):
+            pins_below(s, -L / 2 + 2.5, y, z0, int((L - 5) / pitch) + 1, pitch=pitch, length=z0)
+    return board(s, -L / 2, -W / 2, z0, L, W, col, holes=holes)
+
+
+@icone(CARTES, 'arduino-pro-mini', 'Arduino Pro Mini', mag=1.5)
+def _(s):
+    z = _devboard(s, 34, 18, PCB_BLUE)
+    qfp(s, 2, 0, z, 8, None)
+    crystal(s, -9, 3, z) if False else smd(s, -9, 3, z)
+    led_smd(s, 12, -5, z)
+    s.box(10, 2, z, 4, 4, 1.2, '#E0E0E0')
+    s.text('z', (-8, -5, z), 'PRO MINI', 2.2, '#FFFFFF')
+
+
+@icone(CARTES, 'wemos-d1-mini', 'Wemos D1 mini (ESP8266)', mag=1.5)
+def _(s):
+    z = _devboard(s, 34, 26, PCB_BLUE, pitch=3.6)
+    can(s, 3, 0, z, 16, 13, 'ESP-12F', txt=2.2)
+    s.polyline([(13, -9, z), (13, 9, z), (15, 9, z), (15, -9, z)], GOLD, w=.9)
+    usb_micro(s, -17, -3, z)
+    s.text('z', (-9, -9, z), 'D1 mini', 2.2, '#FFFFFF')
+
+
+@icone(CARTES, 'esp32-cam', 'ESP32-CAM', mag=1.5)
+def _(s):
+    z = _devboard(s, 40, 27, PCB_BLACK, pitch=3.6)
+    can(s, -6, 0, z, 18, 16, 'ESP32', txt=2.6)
+    s.cbox(10, -1, z, 9, 9, 3.4, '#2B2B2B')
+    s.cyl('z', (10, -1, z + 3.4), 3.6, 4, '#1E1E1E')
+    s.ell('z', (10, -1, z + 7.4), 2.4, '#2C3E6B')
+    s.box(7, 7, z, 10, 5, 1.6, SILVER)
+    led_smd(s, 16, -10, z, '#FFFFFF')
+
+
+@icone(CARTES, 'esp32-c3-mini', 'ESP32-C3 / XIAO (carte miniature)', mag=1.8)
+def _(s):
+    z = _devboard(s, 22, 18, PCB_BLUE, pitch=3, z0=6)
+    can(s, 2, 0, z, 11, 11, 'C3', txt=3)
+    usb_c(s, -13, 0, z)
+    led_smd(s, 9, -6, z)
+
+
+@icone(CARTES, 'raspberry-pi-zero', 'Raspberry Pi Zero', mag=1.1)
+def _(s):
+    z = board(s, -33, -15, 0, 66, 30, PCB_GREEN)
+    for i in range(20):
+        for y in (-12.5, -9.5):
+            s.ell('z', (-28.5 + i * 3, y, z), .7, GOLD, stroke=None, n=8)
+    qfp(s, -4, 2, z, 12, 'BCM2710', npins=6, txt=2)
+    s.box(-31, 2, z, 7, 9, 1.4, SILVER)
+    for x in (10, 20):
+        usb_micro(s, x, 13, z, axis='y') if False else s.box(x - 3, 11, z, 6, 4, 2.2, SILVER)
+    s.box(-20, 10, z, 10, 5, 3, SILVER)
+    s.text('z', (18, 2, z), 'Pi Zero 2 W', 2.6, '#FFFFFF')
+
+
+@icone(CARTES, 'jetson-nano', 'NVIDIA Jetson (IA embarquée)', mag=1.0)
+def _(s):
+    z = board(s, -34, -26, 0, 68, 52, '#1B5E20')
+    s.box(30, -20, z, 6, 14, 11, SILVER)
+    for i in range(2):
+        s.box(30, -2 + i * 9, z, 7, 7, 10, SILVER)
+    s.box(-32, 18, z, 12, 6, 6, '#1E1E1E')
+    header_m(s, -28, -23, z, 14, pitch=3, h=4)
+    heatsink(s, -16, -14, z, 30, 28, 14, fins=8, col='#37474F', axis='x')
+    s.cyl('z', (-1, 0, z + 14), 9, 2, '#212121', capcol='#2B2B2B')
+    for a in range(0, 360, 60):
+        r = math.radians(a)
+        s.seg((-1, 0, z + 16.05), (-1 + 8 * math.cos(r), 8 * math.sin(r), z + 16.05), '#424242', w=1.4)
+    s.text('y', (-1, 14, z + 4), 'JETSON', 3.2, '#76FF03') if False else None
+
+
+@icone(CARTES, 'microbit', 'Carte micro:bit', mag=1.3)
+def _(s):
+    s.box(-26, -3, 0, 52, 3, 4, '#2B2B2B') if False else None
+    slab_y(s, [(-26, 0), (26, 0), (26, 40), (-26, 40)], -2, 2.5, '#263238')
+    y = .55
+    for i in range(5):
+        for j in range(5):
+            on = (i + j) % 2 == 0 and abs(i - 2) + abs(j - 2) < 3
+            fy(s, -7 + i * 3.2, -5.6 + i * 3.2, 14 + j * 3.6, 15.6 + j * 3.6, y + .02, '#FF5252' if on else '#5D4037', stroke=None)
+    for x in (-18, 18):
+        s.ell('y', (x, y + .02, 22), 4, '#1E1E1E', stroke='#78909C', sw=.6)
+    for k, x in enumerate((-20, -10, 0, 10, 20)):
+        fy(s, x - 3, x + 3, 0, 6, y + .02, GOLD, sw=.4)
+        s.ell('y', (x, y + .04, 3.4), 1.4, '#263238', stroke=None, n=12)
+
+
+@icone(CARTES, 'teensy', 'Teensy', mag=1.5)
+def _(s):
+    z = _devboard(s, 36, 18, PCB_GREEN)
+    usb_micro(s, -19, -3, z)
+    qfp(s, 4, 0, z, 9, None)
+    s.cbox(-7, 0, z, 4, 4, 1, '#262626')
+    s.text('z', (13, -5, z), 'TEENSY', 2, '#FFFFFF')
+
+
+@icone(CARTES, 'stm32-nucleo', 'STM32 Nucleo', mag=1.0)
+def _(s):
+    z = board(s, -24, -36, 0, 48, 72, '#F5F5F5')
+    fz(s, -24, 24, -36, -18, z + .01, '#ECEFF1', stroke=None)
+    s.seg((-24, -18, z + .02), (24, -18, z + .02), '#B0BEC5', w=.6, dash='2 1')
+    s.box(-6, -38, z, 12, 6, 4, SILVER)
+    qfp(s, 6, -27, z, 8, None)
+    for x in (-21, 18):
+        header_m(s, x, -12, z, 16, axis='y', pitch=3, h=5)
+    qfp(s, 0, 8, z, 14, 'STM32', npins=8, txt=2.4)
+    s.ell('z', (-10, 26, z), 3, '#1E88E5')
+    s.ell('z', (-10, 26, z + .1), 1.8, '#1565C0', stroke=None)
+    s.text('z', (8, 26, z), 'NUCLEO', 3, '#1E88E5')
+
+
+@icone(CARTES, 'beaglebone', 'BeagleBone', mag=1.0)
+def _(s):
+    z = board(s, -34, -26, 0, 68, 52, PCB_BLACK)
+    for y in (-22, 20):
+        header_f(s, -24, y, z, 16, pitch=3, h=6)
+    s.box(26, -10, z, 12, 16, 12, SILVER)
+    qfp(s, -6, -2, z, 14, 'AM3358', npins=8, txt=2.2)
+    s.cbox(12, 2, z, 9, 9, 1.4, '#262626')
+    s.box(26, 8, z, 8, 8, 6, SILVER)
+
+
+@icone(CARTES, 'shield-moteur', 'Shield moteur Arduino', mag=1.05)
+def _(s):
+    for y in (-22, 20):
+        pins_below(s, -24, y, 8, 14, pitch=3.2, length=8)
+    z = board(s, -34, -26, 8, 68, 52, PCB_BLUE)
+    for x in (-14, 6):
+        dip(s, x, 0, z, 16, 'L293D', pitch=2.8, w=8, h=3.5, txt=2.4)
+    for x in (-30, 26):
+        terminal(s, x, -18, z, 3, axis='y', col=TERM_GREEN, pitch=6, open_side='x')
+    dip(s, 18, 14, z, 16, None, pitch=2.8, w=8, h=3.5)
+    s.text('z', (-4, 16, z), 'MOTOR SHIELD', 3, '#FFFFFF')
+
+
+@icone(CARTES, 'hat-raspberry', "Carte d'extension Raspberry Pi (HAT)", mag=1.05)
+def _(s):
+    for i in range(20):
+        for y in (-23.5, -20.5):
+            s.seg((-28.5 + i * 3, y, 0), (-28.5 + i * 3, y, 10), '#1E1E1E', w=1.4)
+    z = board(s, -32, -27, 10, 64, 54, PCB_PURPLE)
+    header_f(s, -28.5, -24, z, 20, pitch=3, h=4)
+    terminal(s, 10, 14, z, 4, axis='x', col=TERM_GREEN)
+    for x in (-20, -8):
+        relay_box(s, x, 10, z, 11, 13, 10)
+    s.text('z', (14, -4, z), 'HAT', 6, '#FFFFFF')
+
+
+# ---- Modules -----------------------------------------------------------------
+
+@icone(MODULES, 'adaptateur-usb-serie', 'Adaptateur USB-série (FTDI)', mag=1.4)
+def _(s):
+    z = _mod(s, 38, 18, PCB_RED)
+    header_m(s, 15, -7.5, z, 6, axis='y', pitch=3, h=5)
+    s.box(-22, -5, z, 8, 10, 4, SILVER)
+    qfp(s, -2, 0, z, 7, None, npins=5)
+    led_smd(s, 8, -5, z)
+    led_smd(s, 8, 5, z, '#43A047')
+    s.text('z', (4, 6, z), 'FT232', 2, '#FFFFFF') if False else None
+
+
+@icone(MODULES, 'module-hx711', 'Amplificateur de pesage HX711', mag=1.4)
+def _(s):
+    z = _mod(s, 34, 20, PCB_GREEN, pins=4)
+    s.cbox(2, 0, z, 9, 6, 1.8, '#262626')
+    s.text('z', (2, 0, z + 1.8), 'HX711', 1.8, '#CCCCCC')
+    header_m(s, 14, -6, z, 5, axis='y', pitch=3, h=4)
+
+
+@icone(MODULES, 'module-ina219', 'Mesure courant/tension INA219', mag=1.45)
+def _(s):
+    z = _mod(s, 26, 22, PCB_PURPLE, pins=4)
+    s.box(-2, -8, z, 7, 3, 1.6, '#262626')
+    s.cbox(1, 3, z, 5, 5, 1.2, '#262626')
+    terminal(s, 9, -6, z, 2, axis='y', col=TERM_BLUE, open_side='x')
+    s.text('z', (0, -2.5, z), 'R100', 1.8, '#FFFFFF')
+
+
+@icone(MODULES, 'module-pca9685', 'Contrôleur 16 servos PCA9685', mag=1.05)
+def _(s):
+    z = _mod(s, 62, 30, PCB_BLUE, pins=6)
+    qfp(s, -16, 4, z, 8, None, npins=6)
+    terminal(s, -14, -13, z, 2, axis='x', col=TERM_BLUE)
+    for i in range(8):
+        x = -4 + i * 4.2
+        for k, c in enumerate(('#212121', '#E53935', '#FDD835')):
+            y = -9 + k * 3.2
+            s.box(x - 1.6, y - 1.4, z, 3.2, 2.8, 4, '#1E1E1E', sw=.3)
+            s.seg((x, y, z + 4), (x, y, z + 7), GOLD, w=.9)
+    s.text('z', (12, 10, z), 'PCA9685  16 × PWM', 2.6, '#FFFFFF')
+
+
+@icone(MODULES, 'module-rs485', 'Module RS485', mag=1.4)
+def _(s):
+    z = _mod(s, 40, 18, PCB_BLUE, pins=4)
+    s.cbox(-2, 0, z, 9, 6, 1.8, '#262626')
+    s.text('z', (-2, 0, z + 1.8), 'MAX485', 1.6, '#CCCCCC')
+    terminal(s, 12, -6, z, 2, axis='y', col=TERM_BLUE, open_side='x')
+    s.text('z', (6, 7, z), 'A  B', 2, '#FFFFFF')
+
+
+@icone(MODULES, 'module-rs232', 'Module RS232 (DB9)', mag=1.3)
+def _(s):
+    z = _mod(s, 40, 26, PCB_RED, pins=4)
+    s.cbox(-4, 0, z, 10, 6, 1.8, '#262626')
+    s.box(12, -10, z, 6, 20, 9, SILVER)
+    s.poly([(18.02, -7, z + 2), (18.02, 7, z + 2), (18.02, 6, z + 7), (18.02, -6, z + 7)], '#1E1E1E')
+
+
+@icone(MODULES, 'module-zigbee', 'Module Zigbee (XBee)', mag=1.5)
+def _(s):
+    z0 = 6
+    for y in (-9, 9):
+        pins_below(s, -12, y, z0, 10, pitch=2.6, length=z0)
+    z = board(s, -14, -11, z0, 28, 22, '#1565C0', holes=False)
+    s.poly([(-14, -11, z), (-6, -11, z), (-14, -3, z)], '#0D47A1', stroke=None) if False else None
+    can(s, -2, 0, z, 14, 14, 'XBee', txt=2.6)
+    s.seg((9, 0, z), (9, 0, z + 16), '#C9A227', w=1.2, outline=True)
+
+
+@icone(MODULES, 'module-4g', 'Module 4G LTE / NB-IoT', mag=1.2)
+def _(s):
+    z = _mod(s, 46, 30, PCB_GREEN, pins=6)
+    can(s, -4, -3, z, 18, 16, 'LTE Cat-M', txt=1.9)
+    s.box(10, -12, z, 12, 14, 2, SILVER)
+    s.text('z', (16, -5, z + 2), 'SIM', 2.6, '#555555')
+    for x in (12, 19):
+        s.cyl('z', (x, 9, z), 1.6, 2, GOLD)
+    s.wire((12, 9, z + 2), (12, 16, z + 8), (2, 20, z + 10), (-8, 20, z + 10), '#1E1E1E', 1)
+
+
+@icone(MODULES, 'module-nfc', 'Lecteur NFC PN532', mag=1.2)
+def _(s):
+    z = _mod(s, 44, 40, PCB_RED, pins=4)
+    pts = [(-8, -16), (20, -16), (20, 16), (-8, 16), (-8, -13), (17, -13), (17, 13), (-5, 13), (-5, -10), (14, -10), (14, 10)]
+    s.polyline([(x, y, z) for x, y in pts], GOLD, w=.9)
+    qfp(s, -14, 0, z, 6, None, npins=5)
+    s.text('z', (4, 0, z), 'NFC', 4, '#FFFFFF')
+
+
+@icone(MODULES, 'module-rf433', 'Émetteur / récepteur radio 433 MHz', mag=1.45)
+def _(s):
+    z0 = 5
+    pins_below(s, -12, 0, z0, 3, pitch=2.6, length=z0)
+    z = board(s, -15, -8, z0, 14, 16, PCB_GREEN, holes=False)
+    s.cyl('x', (-12, 2, z + 1.6), 1.6, 6, COPPER, cap=False)
+    smd(s, -8, -4, z)
+    pins_below(s, 4, 0, z0, 4, pitch=2.6, length=z0)
+    z2 = board(s, 2, -9, z0, 18, 18, PCB_GREEN, holes=False)
+    s.cbox(11, 0, z2, 5, 4, 1, '#262626')
+    trimpot(s, 15, -5, z2) if False else smd(s, 6, 5, z2)
+    s.text('z', (0, -12, z), '433 MHz', 2.6, '#455A64') if False else None
+
+
+@icone(MODULES, 'module-uwb', 'Module de localisation UWB', mag=1.5)
+def _(s):
+    z = _mod(s, 30, 20, PCB_BLACK)
+    can(s, -3, 0, z, 16, 14, 'DWM1000', txt=2)
+    fz(s, 7, 14, -8, 8, z + .02, '#C9A227', stroke=None)
+    s.text('z', (10.5, 0, z + .03), 'UWB', 1.8, '#5A4400')
+
+
+@icone(MODULES, 'module-tb6612', 'Driver moteur TB6612', mag=1.6)
+def _(s):
+    z = _devboard(s, 24, 20, PCB_RED, pitch=2.6, z0=6)
+    s.cbox(0, 0, z, 7, 5, 1.4, '#262626')
+    for x in (-7, 7):
+        smd(s, x, 4, z, col='#B08A5A')
+
+
+@icone(MODULES, 'module-dimmer', 'Variateur secteur à triac', mag=1.3)
+def _(s):
+    z = _mod(s, 44, 30, PCB_BLUE, pins=4)
+    s.box(-2, 6, z, 14, 2.2, 14, SILVER)
+    s.box(-2, 8.2, z, 14, 5, 9, '#2A2A2A')
+    dip(s, -10, -6, z, 6, None, col='#EDEDED', pitch=2.6, w=6, h=3)
+    terminal(s, 14, -12, z, 2, axis='y', col=TERM_GREEN, open_side='x')
+    terminal(s, 14, 2, z, 2, axis='y', col=TERM_GREEN, open_side='x')
+    s.text('z', (0, -12, z), 'AC 230 V', 2.4, '#FFD740')
+
+
+@icone(MODULES, 'module-dac', 'Convertisseur numérique-analogique (DAC)', mag=1.7)
+def _(s):
+    z = _mod(s, 22, 18, PCB_PURPLE, pins=4)
+    s.cbox(3, 0, z, 5, 4, 1.2, '#262626')
+    s.text('z', (3, -5, z), 'MCP4725', 1.6, '#FFFFFF')
+
+
+@icone(MODULES, 'module-multiplexeur-i2c', 'Multiplexeur I2C TCA9548A', mag=1.45)
+def _(s):
+    z = _devboard(s, 32, 20, PCB_BLUE, pitch=3)
+    s.cbox(0, 0, z, 8, 6, 1.4, '#262626')
+    s.text('z', (0, 0, z + 1.4), 'TCA', 1.8, '#CCCCCC')
+
+
+@icone(MODULES, 'convertisseur-buck-boost', 'Convertisseur abaisseur-élévateur', mag=1.3)
+def _(s):
+    z = _mod(s, 44, 22, PCB_BLUE)
+    for x in (-18, 18):
+        terminal(s, x - 3, -6, z, 2, axis='y', col=TERM_BLUE, open_side='x' if x > 0 else 'y')
+    s.cyl('z', (-4, 0, z), 6, 5, '#2B2B2B', capcol='#3A3A3A')
+    s.text('z', (-4, 0, z + 5), '220', 2.6, '#BDBDBD')
+    trimpot(s, 6, -5, z)
+    ecap(s, 8, 6, z, 3, 7)
+
+
+@icone(MODULES, 'regulateur-ams1117', 'Module régulateur 3,3 V (AMS1117)', mag=1.8)
+def _(s):
+    z = _mod(s, 22, 14, PCB_BLUE, holes=False)
+    header_m(s, -9, -5, z, 3, axis='y', pitch=5, h=4) if False else None
+    s.box(-4, -4, z, 8, 2, 1.6, SILVER)
+    s.cbox(0, 1, z, 7, 4, 1.6, '#262626')
+    led_smd(s, 8, 4, z)
+    s.text('z', (0, -6, z), '3V3', 2.2, '#FFFFFF')
+
+
+# ---- Capteurs ----------------------------------------------------------------
+
+def _sensor_board(s, L, W, col, pins=4):
+    return _mod(s, L, W, col, pins=pins)
+
+
+@icone(CAPTEURS, 'centrale-inertielle-9-axes', 'Centrale inertielle 9 axes (IMU)', mag=1.5)
+def _(s):
+    z = _sensor_board(s, 24, 18, PCB_PURPLE, 6)
+    s.cbox(3, 0, z, 5, 5, 1.2, '#262626')
+    for (dx, dy, c) in ((7, 0, '#E53935'), (0, 6, '#43A047')):
+        s.seg((3, 0, z + 1.2), (3 + dx, dy, z + 1.2), c, w=.8)
+    s.seg((3, 0, z + 1.2), (3, 0, z + 8), '#1E88E5', w=.8)
+
+
+@icone(CAPTEURS, 'capteur-couleur', 'Capteur de couleur (TCS34725)', mag=1.5)
+def _(s):
+    z = _sensor_board(s, 24, 20, PCB_BLUE, 6)
+    s.cbox(3, 0, z, 3, 3, 1, '#262626')
+    s.box(7, -2, z, 3, 4, 1.6, '#FAFAFA')
+    for i, c in enumerate(('#E53935', '#43A047', '#1E88E5')):
+        s.ell('z', (-1 + i * 3, 6, z), 1, c, stroke=None, n=10)
+
+
+@icone(CAPTEURS, 'capteur-luminosite', 'Capteur de luminosité (BH1750)', mag=1.5)
+def _(s):
+    z = _sensor_board(s, 24, 18, PCB_BLUE, 5)
+    s.cbox(4, 0, z, 4, 4, 1, '#262626')
+    s.dome((4, 0, z + 1), 2.6, '#FFF59D', opacity=.9)
+    s.text('z', (2, 6, z), 'LUX', 2, '#FFFFFF')
+
+
+@icone(CAPTEURS, 'capteur-uv', 'Capteur ultraviolet', mag=1.6)
+def _(s):
+    z = _sensor_board(s, 22, 16, PCB_PURPLE, 3)
+    s.cbox(4, 0, z, 4, 3, 1.4, '#3A3A3A')
+    s.ell('z', (4, 0, z + 1.4), 1.2, '#B388FF', stroke=None, n=10)
+    s.text('z', (3, 5.5, z), 'UV', 2.2, '#FFFFFF')
+
+
+@icone(CAPTEURS, 'capteur-poussieres', 'Capteur de particules fines (PM2,5)', mag=1.25)
+def _(s):
+    s.box(-20, -12, 0, 40, 24, 14, '#B0BEC5', top='#CFD8DC')
+    fz(s, -16, -4, -8, 8, 14.02, '#90A4AE')
+    for k in range(4):
+        s.seg((-15, -6 + k * 4, 14.03), (-5, -6 + k * 4, 14.03), '#607D8B', w=.8)
+    fy(s, 4, 14, 3, 10, 12.02, '#263238')
+    s.text('z', (8, 2, 14.03), 'PM2.5', 3, '#455A64')
+    s.wire((-20, 6, 4), (-26, 6, 4), (-28, 12, 2), (-32, 18, 1), '#1E1E1E', 1.2)
+
+
+@icone(CAPTEURS, 'capteur-tension', 'Capteur de tension (diviseur)', mag=1.6)
+def _(s):
+    z = _sensor_board(s, 26, 14, PCB_RED, 3)
+    terminal(s, 6, -4, z, 2, axis='y', col=TERM_BLUE, pitch=4, open_side='x')
+    for x in (-3, 1):
+        smd(s, x, 0, z, col='#2B2B2B')
+
+
+@icone(CAPTEURS, 'capteur-vibration', 'Capteur de vibration', mag=1.6)
+def _(s):
+    z = _sensor_board(s, 28, 14, PCB_BLUE, 3)
+    s.cyl('x', (2, 0, z + 2), 2, 8, '#4FC3F7', capcol='#B3E5FC')
+    led_smd(s, -6, 4, z)
+    for d in (1, 2):
+        s.polyline([(10 + d * 2, -2, z + 2 + d), (11 + d * 2, 0, z + 2 + d), (10 + d * 2, 2, z + 2 + d)], '#FB8C00', w=.7)
+
+
+@icone(CAPTEURS, 'capteur-son', 'Détecteur de son', mag=1.4)
+def _(s):
+    z = _sensor_board(s, 32, 16, PCB_RED, 4)
+    trimpot(s, -2, -1, z)
+    s.cyl('z', (9, 0, z), 4.6, 4, '#2B2B2B', capcol='#1E1E1E')
+    s.ring('z', (9, 0, z + 4), 4.6, 3.2, '#9AA3AD')
+    led_smd(s, -6, 5, z)
+
+
+@icone(CAPTEURS, 'capteur-cardiaque', 'Capteur cardiaque / SpO2 (MAX30102)', mag=1.6)
+def _(s):
+    z = _sensor_board(s, 22, 16, PCB_PURPLE, 5)
+    s.cbox(3, 0, z, 5, 3, 1.2, '#262626')
+    s.ell('z', (2, 0, z + 1.21), .9, '#E53935', stroke=None, n=10)
+    s.ell('z', (4, 0, z + 1.21), .9, '#B388FF', stroke=None, n=10)
+    s.polyline([(-3, 6, z), (0, 6, z), (1, 4, z), (2.4, 8, z), (3.6, 6, z), (8, 6, z)], '#FF5252', w=.6)
+
+
+@icone(CAPTEURS, 'sonde-ph', 'Sonde pH', mag=1.15)
+def _(s):
+    z = _mod(s, 26, 18, PCB_BLUE, pins=3)
+    s.cyl('x', (13, 0, z + 3), 3, 4, SILVER)
+    s.wire((17, 0, z + 3), (26, 0, z + 3), (28, 0, 30), (24, 0, 34), '#1E1E1E', 1.4)
+    s.cyl('z', (24, 0, 34), 3.2, 18, '#1E1E1E')
+    s.cyl('z', (24, 0, 52), 2.4, 10, '#E0F7FA', opacity=.7) if False else None
+    s.text('z', (-4, 0, z), 'pH', 4, '#FFFFFF')
+
+
+@icone(CAPTEURS, 'sonde-qualite-eau', "Sonde qualité de l'eau (TDS, turbidité)", mag=1.3)
+def _(s):
+    s.cyl('z', (0, 0, 0), 4, 26, '#263238', capcol='#37474F')
+    s.cyl('z', (0, 0, 0), 4.6, 4, '#4FC3F7', cap=False)
+    for x in (-1.6, 1.6):
+        s.seg((x, 0, 0), (x, 0, -4), SILVER, w=1)
+    s.wire((0, 0, 26), (0, 0, 34), (8, 0, 38), (16, 0, 36), '#1E1E1E', 1.4)
+    s.text('f', (2.9, 2.9, 15), 'TDS', 2.4, '#B0BEC5')
+
+
+@icone(CAPTEURS, 'capteur-niveau-eau', "Capteur de niveau d'eau", mag=1.4)
+def _(s):
+    legs_down(s, (-3, 0, 3), 0, 4)
+    slab_y(s, [(-8, 4), (8, 4), (8, 40), (-8, 40)], -.8, 1.6, PCB_RED)
+    for k in range(5):
+        x = -6 + k * 3
+        fy(s, x, x + 1.2, 12, 38, .82, SILVER, stroke=None)
+    led_smd(s, 0, 0, 0) if False else None
+
+
+@icone(CAPTEURS, 'capteur-force', 'Capteur de force (FSR)', mag=1.4)
+def _(s):
+    s.ell('z', (-8, 0, 0), 11, '#263238')
+    s.ell('z', (-8, 0, .1), 8.4, '#B0BEC5', stroke=None)
+    for r in (2, 4.4, 6.8):
+        s.ell('z', (-8, 0, .2), r, 'none', stroke='#78909C', sw=.4)
+    s.box(3, -2.5, 0, 18, 5, .4, '#263238')
+    for y in (-1, 1):
+        s.seg((21, y, .3), (26, y, .3), SILVER, w=.8)
+
+
+@icone(CAPTEURS, 'capteur-tactile', 'Bouton tactile capacitif', mag=1.8)
+def _(s):
+    z = _mod(s, 20, 16, PCB_RED, pins=3, holes=False)
+    s.ell('z', (3, 0, z), 5.4, '#C9A227')
+    s.ell('z', (3, 0, z + .02), 4, '#E0BC40', stroke=None)
+    led_smd(s, -4, 5, z)
+
+
+@icone(CAPTEURS, 'radar-hyperfrequence', 'Détecteur radar hyperfréquence', mag=1.5)
+def _(s):
+    z = _mod(s, 36, 17, PCB_BLUE, pins=5, holes=False)
+    s.cbox(-6, 0, z, 6, 4, 1.2, '#262626')
+    s.polyline([(4, -6, z), (4, 6, z), (8, 6, z), (8, -6, z), (12, -6, z), (12, 6, z)], GOLD, w=1)
+    for r in (3, 5.5):
+        s.polyline([(14 + r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), z + 3) for a in range(-50, 51, 10)],
+                   '#1E88E5', w=.8)
+
+
+@icone(CAPTEURS, 'lidar', 'LiDAR rotatif', mag=1.3)
+def _(s):
+    s.box(-14, -14, 0, 28, 28, 6, '#263238', top='#37474F')
+    s.cyl('z', (0, 0, 6), 11, 12, '#37474F', capcol='#455A64')
+    s.patch((0, 0), 11.05, 9, 15, 20, 70, '#B71C1C')
+    s.ell('z', (0, 0, 18.02), 5, '#263238')
+    for a in (40, 25, 55):
+        r = math.radians(a)
+        s.seg((11 * math.cos(r), 11 * math.sin(r), 12), (20 * math.cos(r), 20 * math.sin(r), 12), '#FF1744', w=.5, dash='2 2')
+
+
+@icone(CAPTEURS, 'capteur-empreinte', "Lecteur d'empreinte digitale", mag=1.35)
+def _(s):
+    s.wire((-14, 0, 3), (-22, 0, 3), (-24, 8, 2), (-28, 14, 1), '#E53935', 1)
+    s.box(-14, -10, 0, 28, 20, 8, '#263238', top='#37474F')
+    s.cbox(0, 0, 8, 16, 14, 4, '#455A64', top='#546E7A')
+    s.poly([(-6, -5, 12.02), (6, -5, 12.02), (6, 5, 12.02), (-6, 5, 12.02)], '#80DEEA')
+    for r in (1, 2, 3, 4):
+        s.ell('z', (0, 0, 12.04), r, 'none', stroke='#00838F', sw=.4)
+
+
+@icone(CAPTEURS, 'capteur-gestes', 'Capteur de gestes et proximité', mag=1.6)
+def _(s):
+    z = _sensor_board(s, 22, 18, PCB_PURPLE, 6)
+    s.cbox(3, 0, z, 6, 3, 1.4, '#3A3A3A')
+    s.ell('z', (1.5, 0, z + 1.4), .9, '#1A1A1A', stroke=None, n=10)
+    s.ell('z', (4.5, 0, z + 1.4), .9, '#8E1B1B', stroke=None, n=10)
+    s.polyline([(-2, 6, z + 4), (2, 6, z + 5), (6, 6, z + 4)], '#43A047', w=.7)
+
+
+@icone(CAPTEURS, 'capteur-lm35', 'Capteur de température LM35', mag=1.8)
+def _(s):
+    _to92(s, 'LM35')
+
+
+@icone(CAPTEURS, 'jauge-contrainte', 'Jauge de contrainte', mag=1.4)
+def _(s):
+    s.box(-14, -8, 0, 28, 16, .6, '#FFCC80', top='#FFE0B2')
+    pts = []
+    for k in range(9):
+        y = -5 + k * 1.25
+        pts += [(-8, y), (8, y)] if k % 2 == 0 else [(8, y), (-8, y)]
+    s.polyline([(x, y, .65) for x, y in pts], COPPER, w=.5)
+    for y in (-3, 3):
+        s.seg((-8, y, .65), (-24, y, .65), '#E53935' if y < 0 else '#1E1E1E', w=.9)
+
+
+@icone(CAPTEURS, 'detecteur-inductif', 'Détecteur de proximité inductif', mag=1.2)
+def _(s):
+    s.wire((-20, 0, 6), (-28, 0, 6), (-30, 8, 3), (-34, 14, 1), '#424242', 2)
+    s.cyl('x', (-20, 0, 6), 6, 28, '#B0BEC5', capcol='#1E88E5')
+    for x in range(-18, 6, 2):
+        s.patch((x, 0), 6.05, 0, 0, 0, 0, '#000') if False else None
+    for x in range(-18, 6, 3):
+        s.seg((x, 3, 11.4), (x + 1.4, 3.6, 11.2), '#78909C', w=.5) if False else None
+    for xx in (-12, 2):
+        s.cyl('x', (xx, 0, 6), 7.4, 3, '#90A4AE')
+    s.ell('x', (8.05, 0, 6), 6, '#1565C0')
+    s.ell('x', (-20, 3, 11), 1, '#FF5252', stroke=None, n=8) if False else None
+
+
+@icone(CAPTEURS, 'cellule-photoelectrique', 'Cellule photoélectrique industrielle', mag=1.4)
+def _(s):
+    s.wire((-6, 0, 8), (-12, 0, 8), (-14, 8, 3), (-18, 14, 1), '#424242', 1.6)
+    s.box(-6, -7, 0, 12, 14, 22, '#FBC02D', top='#FDD835')
+    fx(s, -5, 5, 4, 14, 6.02, '#263238')
+    s.ell('x', (6.05, -2.5, 9), 2, '#B71C1C', stroke=None, n=12)
+    s.ell('x', (6.05, 2.5, 9), 2, '#0D1B2A', stroke=None, n=12)
+    s.ell('z', (2, 4, 22.02), 1, '#43A047', stroke=None, n=10)
+    for k in range(3):
+        s.seg((7 + k * 5, -2.5, 9), (10 + k * 5, -2.5, 9), '#FF1744', w=.6)
+
+
+@icone(CAPTEURS, 'transmetteur-pression', 'Transmetteur de pression 4-20 mA', mag=1.3)
+def _(s):
+    s.cyl('z', (0, 0, 0), 2.6, 6, SILVER)
+    s.prism(ngon(0, 0, 5.6, 6), 6, 4, '#9E9E9E') if False else s.cyl('z', (0, 0, 6), 5.6, 4, '#9E9E9E', n=6)
+    s.cyl('z', (0, 0, 10), 4.6, 16, '#B0BEC5')
+    s.cyl('z', (0, 0, 26), 9, 10, '#1565C0', capcol='#1E88E5')
+    s.text('z', (0, 0, 36), '4-20 mA', 2.6, '#FFFFFF')
+    s.wire((9, 0, 31), (16, 0, 31), (18, 0, 24), (22, 0, 18), '#424242', 1.6)
+
+
+@icone(CAPTEURS, 'sonde-pt100', 'Sonde de température PT100', mag=1.25)
+def _(s):
+    s.cyl('z', (0, 0, 0), 1.8, 24, '#B0BEC5', capcol='#CFD8DC')
+    s.cyl('z', (0, 0, 24), 3.6, 4, '#9E9E9E', n=6)
+    s.cyl('z', (0, 0, 28), 8, 8, '#ECEFF1', capcol='#FAFAFA')
+    s.text('z', (0, 0, 36), 'PT100', 2.6, '#455A64')
+    s.cyl('x', (8, 0, 32), 2, 4, '#607D8B')
+
+
+@icone(CAPTEURS, 'fourche-optique', 'Fourche optique', mag=1.6)
+def _(s):
+    z = _mod(s, 28, 14, PCB_BLUE, pins=3)
+    for x in (2, 10):
+        s.box(x, -4, z, 4, 8, 10, '#1E1E1E')
+    s.box(2, -4, z, 12, 8, 3, '#1E1E1E')
+    s.seg((6, 0, z + 7), (10, 0, z + 7), '#FF1744', w=.6, dash='1 1')
+
+
+@icone(CAPTEURS, 'contact-ouverture', "Contact magnétique d'ouverture", mag=1.6)
+def _(s):
+    s.box(-14, -3, 0, 12, 6, 5, '#FAFAFA')
+    s.box(2, -3, 0, 12, 6, 5, '#FAFAFA')
+    s.wire((-14, 0, 2.5), (-20, 0, 2.5), (-22, 6, 1.5), (-26, 10, 1), '#ECEFF1', 1)
+    s.seg((-.6, 0, 6), (.6, 0, 6), '#90A4AE', w=.5) if False else None
+    s.text('z', (-8, 0, 5), 'ILS', 2.2, '#90A4AE')
+
+
+@icone(CAPTEURS, 'manometre', 'Manomètre', mag=1.35)
+def _(s):
+    s.cyl('z', (0, 0, 0), 2.4, 8, '#C9A227')
+    s.cyl('y', (0, -4, 18), 11, 6, '#B0BEC5', capcol='#FAFAFA')
+    for a in range(-135, 136, 27):
+        r = math.radians(a + 90)
+        s.seg((8 * math.cos(r), 2.05, 18 + 8 * math.sin(r)), (9.4 * math.cos(r), 2.05, 18 + 9.4 * math.sin(r)), '#263238', w=.5)
+    s.seg((0, 2.1, 18), (5, 2.1, 22), '#E53935', w=.9)
+    s.ell('y', (0, 2.12, 18), .9, '#263238', stroke=None, n=8)
+    s.text('y', (0, 2.1, 13), 'bar', 2.4, '#455A64')
+
+
+# ---- Affichage et IHM --------------------------------------------------------
+
+@icone(IHM, 'ecran-tactile', 'Écran tactile 7 pouces', mag=1.0)
+def _(s):
+    s.box(-6, -6, 0, 12, 12, 2, '#263238') if False else None
+    slab_y(s, [(-34, 6), (34, 6), (34, 46), (-34, 46)], -3, 4, '#212121')
+    fy(s, -31, 31, 9, 43, 1.02, '#1565C0', stroke=None)
+    for i in range(3):
+        for j in range(2):
+            fy(s, -26 + i * 18, -14 + i * 18, 14 + j * 14, 24 + j * 14, 1.04, ['#4FC3F7', '#81C784', '#FFB74D'][i], stroke=None)
+    s.box(-10, -8, 0, 20, 10, 2, '#37474F')
+    s.box(-3, -6, 2, 6, 3, 6, '#37474F')
+
+
+@icone(IHM, 'lcd-graphique', 'Écran LCD graphique 128×64', mag=1.05)
+def _(s):
+    z = board(s, -34, -24, 0, 68, 48, PCB_BLUE)
+    header_m(s, -30, -22, z, 20, pitch=3, h=4)
+    s.box(-30, -14, z, 60, 34, 4, '#1E1E1E')
+    fz(s, -27, 27, -11, 17, z + 4.02, '#4A7BD8', stroke=None)
+    s.polyline([(-24 + i * 2, 8 - 8 * math.sin(i * .4), z + 4.04) for i in range(25)], '#E3F2FD', w=.9)
+    s.text('z', (0, -6, z + 4.05), 'TEMP 23.5', 3.4, '#E3F2FD')
+
+
+@icone(IHM, 'ecran-nokia-5110', 'Écran Nokia 5110', mag=1.45)
+def _(s):
+    z = board(s, -15, -15, 0, 30, 30, PCB_RED)
+    header_m(s, -10.5, -14, z, 8, pitch=3, h=4)
+    s.box(-13, -10, z, 26, 22, 3, '#ECEFF1')
+    fz(s, -11, 11, -8, 10, z + 3.02, '#9CCC65', stroke=None)
+    s.text('z', (0, 1, z + 3.04), 'NOKIA', 3.4, '#33691E')
+
+
+@icone(IHM, 'ecran-rond', 'Écran rond (GC9A01)', mag=1.5)
+def _(s):
+    z = board(s, -16, -16, 0, 32, 32, PCB_BLACK, holes=False)
+    s.cyl('z', (0, 0, z), 14, 2, '#111111')
+    s.ell('z', (0, 0, z + 2.02), 12, '#0D47A1', stroke=None)
+    for a in range(0, 360, 30):
+        r = math.radians(a)
+        s.seg((10 * math.cos(r), 10 * math.sin(r), z + 2.04), (11.4 * math.cos(r), 11.4 * math.sin(r), z + 2.04), '#E3F2FD', w=.5)
+    s.seg((0, 0, z + 2.05), (6, -3, z + 2.05), '#FF5252', w=.8)
+
+
+@icone(IHM, 'bargraphe-led', 'Bargraphe LED', mag=1.5)
+def _(s):
+    legs_down(s, [-11 + i * 2.5 for i in range(10)], 4, 6)
+    s.box(-13, -4, 6, 26, 8, 10, '#2B2B2B')
+    for i in range(10):
+        c = '#43A047' if i < 6 else '#FDD835' if i < 8 else '#E53935'
+        fz(s, -12 + i * 2.5, -10.6 + i * 2.5, -3, 3, 16.02, c, stroke=None)
+
+
+@icone(IHM, 'panneau-led', 'Panneau LED (P10)', mag=1.0)
+def _(s):
+    s.box(-36, -4, 0, 72, 8, 36, '#1E1E1E', top='#2B2B2B')
+    txt = [(i, j) for i in range(32) for j in range(16)]
+    for i in range(0, 32, 1):
+        for j in range(0, 16, 1):
+            if (i + j * 3) % 5 == 0 or 5 < j < 10 and i % 4 < 3:
+                c = '#FF3D00' if 5 < j < 10 else '#4A1A10'
+                s.ell('y', (-34 + i * 2.2, 4.02, 2 + j * 2.1), .55, c, stroke=None, n=6)
+
+
+@icone(IHM, 'tube-nixie', 'Tube Nixie', mag=1.4)
+def _(s):
+    s.cyl('z', (0, 0, 0), 9, 4, '#3E2723')
+    s.cyl('z', (0, 0, 4), 7, 26, '#FFE0B2', cap=False, opacity=.35)
+    s.text('y', (0, 0, 17), '7', 14, '#FF6D00', weight='normal')
+    s.dome((0, 0, 30), 7, '#FFE0B2', opacity=.35)
+
+
+@icone(IHM, 'galvanometre', 'Galvanomètre à aiguille', mag=1.3)
+def _(s):
+    slab_y(s, [(-18, 0), (18, 0), (18, 30), (-18, 30)], -6, 6, '#212121')
+    fy(s, -15, 15, 4, 27, .02, '#FAFAFA')
+    for a in range(-50, 51, 10):
+        r = math.radians(a + 90)
+        s.seg((16 * math.cos(r), .04, 6 + 16 * math.sin(r)), (18 * math.cos(r), .04, 6 + 18 * math.sin(r)), '#263238', w=.5)
+    s.seg((0, .06, 6), (6, .06, 21), '#E53935', w=.8)
+    s.text('y', (0, .05, 10), 'V', 3.4, '#263238')
+
+
+@icone(IHM, 'bouton-arcade', "Bouton d'arcade", mag=1.6)
+def _(s):
+    s.cyl('z', (0, 0, 0), 6, 8, '#212121')
+    s.cyl('z', (0, 0, 8), 12, 2.4, '#E53935', capcol='#EF5350')
+    s.cyl('z', (0, 0, 10.4), 8.4, 3, '#E53935', capcol='#FF6F60')
+
+
+@icone(IHM, 'bouton-lumineux', 'Bouton poussoir industriel lumineux', mag=1.5)
+def _(s):
+    s.box(-8, -8, 0, 16, 16, 10, '#9E9E9E')
+    s.cyl('z', (0, 0, 10), 11, 2, '#B0BEC5', capcol='#CFD8DC')
+    s.cyl('z', (0, 0, 12), 8, 4, '#43A047', capcol='#81C784', opacity=.95)
+
+
+@icone(IHM, 'selecteur-rotatif', 'Sélecteur rotatif industriel', mag=1.5)
+def _(s):
+    s.box(-8, -8, 0, 16, 16, 10, '#9E9E9E')
+    s.cyl('z', (0, 0, 10), 11, 2, '#B0BEC5', capcol='#CFD8DC')
+    s.cyl('z', (0, 0, 12), 8, 2, '#212121')
+    s.box(-7, -2, 14, 14, 4, 6, '#212121', top='#424242')
+    s.text('z', (-9, -10, 12), '0', 2.6, '#263238')
+    s.text('z', (9, -10, 12), 'I', 2.6, '#263238')
+
+
+@icone(IHM, 'pupitre-ihm', 'Pupitre tactile industriel (IHM)', mag=1.0)
+def _(s):
+    slab_y(s, [(-30, 0), (30, 0), (30, 40), (-30, 40)], -6, 6, '#455A64')
+    fy(s, -26, 26, 10, 37, .02, '#263238')
+    fy(s, -25, 25, 11, 36, .04, '#ECEFF1', stroke=None)
+    for i, c in enumerate(('#43A047', '#E53935', '#FB8C00')):
+        fy(s, -22 + i * 15, -11 + i * 15, 13, 19, .06, c, stroke=None)
+    s.polyline([(-23, .06, 25), (-14, .06, 30), (-4, .06, 27), (8, .06, 33), (22, .06, 29)], '#1E88E5', w=1)
+    for i in range(4):
+        s.ell('y', (-18 + i * 12, .04, 5), 2, '#90A4AE', n=12)
+
+
+@icone(IHM, 'boite-a-boutons', 'Boîte à boutons', mag=1.2)
+def _(s):
+    s.box(-24, -10, 0, 48, 20, 16, '#FBC02D', top='#FDD835')
+    for x, c in ((-14, '#43A047'), (0, '#E53935')):
+        s.cyl('z', (x, 0, 16), 5, 3, c, capcol=light(c, .25))
+    s.cyl('z', (14, 0, 16), 6, 2, '#FDD835')
+    s.dome((14, 0, 18), 5, '#C62828', squash=.6)
+
+
+@icone(IHM, 'colonne-lumineuse', 'Colonne lumineuse de signalisation', mag=1.2)
+def _(s):
+    s.cyl('z', (0, 0, 0), 7, 3, '#424242')
+    s.cyl('z', (0, 0, 3), 2.6, 10, '#9E9E9E')
+    for k, c in enumerate(('#43A047', '#FDD835', '#E53935')):
+        s.cyl('z', (0, 0, 13 + k * 10), 6, 9, c, opacity=.95)
+        s.cyl('z', (0, 0, 22 + k * 10), 6.2, 1, '#9E9E9E')
+    s.dome((0, 0, 43), 6, '#9E9E9E', squash=.5)
+
+
+# ---- Connectique -------------------------------------------------------------
+
+@icone(CONNECT, 'connecteur-db9', 'Connecteur DB9 (RS232)', mag=1.5)
+def _(s):
+    s.box(-14, -2, 0, 28, 2, 14, SILVER)
+    s.poly([(-9, 0, 4), (9, 0, 4), (8, 0, 11), (-8, 0, 11)], '#9E9E9E') if False else None
+    slab_y(s, [(-9, 3), (9, 3), (7.5, 11), (-7.5, 11)], 0, 5, '#B0BEC5')
+    fy(s, -7.6, 7.6, 4.4, 9.8, 5.02, '#1E1E1E', stroke=None) if False else None
+    for i in range(5):
+        s.ell('y', (-5.6 + i * 2.8, 5.04, 8.6), .7, GOLD, stroke=None, n=8)
+    for i in range(4):
+        s.ell('y', (-4.2 + i * 2.8, 5.04, 5.6), .7, GOLD, stroke=None, n=8)
+    for x in (-11.5, 11.5):
+        s.cyl('y', (x, 0, 7), 1.4, 3, SILVER)
+
+
+@icone(CONNECT, 'embase-idc', 'Embase IDC (nappe)', mag=1.4)
+def _(s):
+    s.box(-16, -8, 0, 32, 16, 9, '#212121', top='#2B2B2B')
+    fz(s, -13, 13, -4, 4, 9.02, '#111111', stroke=None)
+    for i in range(10):
+        for y in (-1.5, 1.5):
+            s.seg((-11.25 + i * 2.5, y, 3), (-11.25 + i * 2.5, y, 8), GOLD, w=.8)
+    fy(s, -2, 2, 2, 7, 8.02, '#111111', stroke=None)
+
+
+@icone(CONNECT, 'connecteur-m12', 'Connecteur industriel M12', mag=1.3)
+def _(s):
+    s.wire((-14, 0, 6), (-22, 0, 6), (-24, 8, 3), (-30, 14, 1), '#212121', 2.2)
+    s.cyl('x', (-14, 0, 6), 4, 10, '#212121')
+    s.cyl('x', (-4, 0, 6), 6, 10, '#9E9E9E', n=24)
+    s.cyl('x', (6, 0, 6), 4.6, 6, SILVER, capcol='#1E1E1E')
+    for a in range(0, 360, 90):
+        r = math.radians(a + 45)
+        s.ell('x', (12.05, 2.4 * math.cos(r), 6 + 2.4 * math.sin(r)), .5, GOLD, stroke=None, n=6)
+
+
+@icone(CONNECT, 'connecteur-aviation', 'Connecteur aviation GX16', mag=1.3)
+def _(s):
+    s.box(-10, -10, 0, 20, 2, 20, SILVER) if False else None
+    slab_y(s, ngon(0, 10, 9.5, 4, 45), -4, 1.6, SILVER)
+    s.cyl('y', (0, -2.4, 10), 6.4, 8, '#B0BEC5', capcol='#1E1E1E')
+    for a in range(0, 360, 90):
+        r = math.radians(a)
+        s.ell('y', (3 * math.cos(r), 5.65, 10 + 3 * math.sin(r)), .7, GOLD, stroke=None, n=6)
+
+
+@icone(CONNECT, 'cable-coaxial', 'Câble coaxial et connecteur SMA', mag=1.2)
+def _(s):
+    s.wire((-12, 0, 4), (-24, 0, 4), (-28, 10, 2), (-34, 16, 1), '#212121', 2.6)
+    s.cyl('x', (-12, 0, 4), 3.2, 8, '#212121')
+    s.cyl('x', (-4, 0, 4), 3.6, 6, GOLD, n=6)
+    s.cyl('x', (2, 0, 4), 2.6, 6, GOLD, capcol='#F5F5F5')
+    s.ell('x', (8.05, 0, 4), .6, GOLD, stroke=None, n=8)
+
+
+@icone(CONNECT, 'connecteur-anderson', 'Connecteur Anderson', mag=1.5)
+def _(s):
+    s.wire((-8, -3, 4), (-16, -3, 4), (-18, -10, 2), (-24, -14, 1), '#E53935', 2.2)
+    s.wire((-8, 3, 4), (-16, 3, 4), (-20, 6, 2), (-26, 6, 1), '#212121', 2.2)
+    s.box(-8, -6, 0, 16, 6, 8, '#E53935')
+    s.box(-8, 0, 0, 16, 6, 8, '#212121')
+    for y in (-3, 3):
+        fx(s, y - 1.6, y + 1.6, 2.4, 5.6, 8.02, SILVER, stroke=None)
+
+
+@icone(CONNECT, 'cable-hdmi', 'Câble HDMI', mag=1.4)
+def _(s):
+    s.wire((-8, 0, 4), (-18, 0, 4), (-22, 10, 2), (-30, 14, 1), '#212121', 2.4)
+    s.box(-8, -7, 0, 12, 14, 8, '#212121')
+    s.box(4, -6, 1.6, 8, 12, 4.4, SILVER)
+    s.poly([(12.02, -4.6, 2.6), (12.02, 4.6, 2.6), (12.02, 4.6, 5), (12.02, -4.6, 5)], '#1E1E1E')
+
+
+@icone(CONNECT, 'connecteur-mc4', 'Connecteur solaire MC4', mag=1.3)
+def _(s):
+    s.wire((-16, 0, 5), (-24, 0, 5), (-26, 8, 2), (-30, 14, 1), '#212121', 2.2)
+    s.cyl('x', (-16, 0, 5), 3.6, 10, '#212121')
+    s.cyl('x', (-6, 0, 5), 5, 8, '#212121', n=6)
+    s.cyl('x', (2, 0, 5), 4.2, 10, '#212121', capcol='#1E1E1E')
+    s.ell('x', (12.05, 0, 5), 1.6, SILVER, stroke=None, n=10)
+
+
+@icone(CONNECT, 'presse-etoupe', 'Presse-étoupe', mag=1.7)
+def _(s):
+    s.cyl('z', (0, 0, 0), 4, 4, '#9E9E9E')
+    s.cyl('z', (0, 0, 4), 7, 3, '#424242', n=6)
+    s.cyl('z', (0, 0, 7), 5.6, 6, '#424242', n=6)
+    s.cyl('z', (0, 0, 13), 3, 8, '#212121')
+
+
+@icone(CONNECT, 'rail-din-borniers', 'Rail DIN et borniers à vis', mag=1.0)
+def _(s):
+    s.box(-36, -4, 0, 72, 8, 1.2, SILVER)
+    for i in range(10):
+        x = -32 + i * 6.6
+        c = '#9E9E9E' if i not in (3, 7) else '#43A047' if i == 3 else '#1E88E5'
+        s.box(x, -10, 1.2, 6, 20, 16, c, top=light(c, .15))
+        s.ell('z', (x + 3, -5, 17.2), 1.8, '#616161', n=12)
+        s.ell('z', (x + 3, 5, 17.2), 1.8, '#616161', n=12)
+
+
+@icone(CONNECT, 'goulotte', 'Goulotte de câblage', mag=1.0)
+def _(s):
+    s.box(-36, -8, 0, 72, 16, 2, '#9E9E9E')
+    for x in range(-35, 36, 5):
+        s.box(x, -8, 2, 2, 1.6, 14, '#9E9E9E')
+    for y, c in ((-3, '#1E88E5'), (0, '#E53935'), (3, '#212121')):
+        s.seg((-36, y, 6 + y), (36, y, 6 + y), c, w=2.2, outline=True)
+    for x in range(-35, 36, 5):
+        s.box(x, 6.4, 2, 2, 1.6, 14, '#9E9E9E')
+
+
+@icone(CONNECT, 'cosses-sertir', 'Cosses à sertir', mag=1.6)
+def _(s):
+    for k, c in enumerate(('#E53935', '#1E88E5', '#FDD835')):
+        y = -8 + k * 8
+        s.cyl('x', (-12, y, 3), 2.6, 10, c)
+        s.box(-2, y - 1, 2.4, 6, 2, 1.2, SILVER)
+        s.ring('z', (8, y, 2.4), 3.6, 1.6, SILVER)
+
+
+@icone(CONNECT, 'bornier-enfichable', 'Bornier enfichable', mag=1.6)
+def _(s):
+    s.box(-12, -6, 0, 24, 12, 6, '#2E9E4F', top='#43B565')
+    s.box(-12, -6, 6, 24, 8, 8, '#2E9E4F', top='#43B565')
+    for i in range(4):
+        x = -9 + i * 6
+        s.ell('z', (x, -2, 14.02), 1.8, '#616161', n=12)
+        fy(s, x - 1.6, x + 1.6, 7, 11, 2.02, '#1E1E1E', stroke=None)
+
+
+@icone(CONNECT, 'port-usb', 'Port USB-A femelle', mag=1.6)
+def _(s):
+    board(s, -14, -14, 0, 28, 28, PCB_GREEN, holes=False)
+    s.box(-7, -8, 2.5, 14, 16, 7, SILVER)
+    fy(s, -5.4, 5.4, 4, 8, 8.02, '#1E1E1E', stroke=None)
+    fy(s, -4.4, 4.4, 5.6, 6.6, 8.04, '#1565C0', stroke=None)
+
+
+@icone(CONNECT, 'connecteur-fpc', 'Connecteur nappe souple (FPC/ZIF)', mag=1.5)
+def _(s):
+    board(s, -16, -12, 0, 32, 24, PCB_GREEN, holes=False)
+    s.box(-12, -10, 2.5, 24, 6, 3, '#F5F5F5')
+    s.box(-12, -10, 5.5, 24, 6, 1, '#212121')
+    s.box(-10, -4, 3, 20, 18, .4, '#FFB300', top='#FFC107')
+    for i in range(8):
+        s.seg((-8 + i * 2.2, -3, 3.45), (-8 + i * 2.2, 13, 3.45), '#C77800', w=.5)
+
+
+@icone(CONNECT, 'gaine-thermo', 'Gaine thermorétractable', mag=1.4)
+def _(s):
+    for k, c in enumerate(('#212121', '#E53935', '#1E88E5', '#FDD835')):
+        s.cyl('x', (-20, -9 + k * 6, 3), 2.4 - k * .2, 40, c)
+
+
+# ---- Atelier -----------------------------------------------------------------
+
+def _bench(s, col='#ECEFF1', scr='#0D1B2A', W=56):
+    s.box(-W / 2, -16, 0, W, 32, 28, col)
+    fy(s, -W / 2 + 4, 2, 6, 24, 16.02, scr)
+    return -W / 2 + 4, 2, 6, 24, 16.04
+
+
+@icone(ATELIER, 'station-air-chaud', 'Station à air chaud', mag=1.0)
+def _(s):
+    s.box(-34, -14, 0, 30, 28, 22, '#455A64')
+    fy(s, -30, -12, 12, 19, 14.02, '#0D1B2A')
+    s.text('y', (-21, 14.05, 15.5), '380°C', 4, '#FF5252')
+    s.cyl('y', (-27, 14, 6), 2.4, 2, '#212121')
+    s.cyl('y', (-17, 14, 6), 2.4, 2, '#212121')
+    s.wire((-4, 0, 12), (6, 0, 14), (10, 6, 4), (14, 6, 4), '#212121', 1.8)
+    s.cyl('x', (14, 6, 4), 4, 14, '#212121')
+    s.cyl('x', (28, 6, 4), 2.6, 8, SILVER, capcol='#424242')
+
+
+@icone(ATELIER, 'microscope', "Microscope d'atelier", mag=1.0)
+def _(s):
+    s.box(-16, -14, 0, 32, 28, 4, '#ECEFF1')
+    s.box(-12, -12, 4, 6, 6, 44, '#B0BEC5')
+    s.box(-12, -8, 32, 18, 8, 8, '#ECEFF1')
+    s.cyl('z', (8, -4, 18), 6, 14, '#ECEFF1', capcol='#FAFAFA')
+    s.cyl('z', (8, -4, 14), 3.6, 4, '#212121')
+    for x in (4, 12):
+        s.cyl('z', (x, -4, 40), 2, 8, '#212121', capcol='#424242')
+    s.box(2, -10, 32, 12, 12, 8, '#ECEFF1')
+
+
+@icone(ATELIER, 'pince-a-denuder', 'Pince à dénuder', mag=1.2)
+def _(s):
+    for y, c in ((-4, '#E53935'), (4, '#FDD835')):
+        s.polyline([(-26, y * 2, 2), (-4, y, 2), (6, y * .3, 2)], c, w=4, outline=True)
+    s.box(4, -3, .6, 18, 6, 2.6, SILVER)
+    s.ell('z', (0, 0, 3), 2, '#616161', n=12)
+    for x in (10, 14, 18):
+        s.ell('z', (x, 0, 3.22), .8, '#212121', stroke=None, n=8)
+
+
+@icone(ATELIER, 'pince-coupante', 'Pince coupante', mag=1.3)
+def _(s):
+    for y, c in ((-5, '#1E88E5'), (5, '#1E88E5')):
+        s.polyline([(-22, y * 1.8, 2), (-4, y * .7, 2), (4, y * .3, 2)], c, w=4, outline=True)
+    s.poly([(2, -3, 2), (14, -.4, 2), (14, .4, 2), (2, 3, 2)], SILVER)
+    s.seg((3, 0, 2.2), (14, 0, 2.2), '#616161', w=.5)
+    s.ell('z', (0, 0, 3), 2, '#616161', n=12)
+
+
+@icone(ATELIER, 'tournevis', 'Tournevis de précision', mag=1.15)
+def _(s):
+    s.cyl('x', (-26, 0, 4), 4, 22, '#E53935', capcol='#B71C1C', n=8)
+    s.cyl('x', (-4, 0, 4), 1, 24, SILVER, capcol='#9E9E9E')
+    s.box(20, -.8, 3.5, 3, 1.6, 1, SILVER, stroke=None)
+
+
+@icone(ATELIER, 'pompe-a-dessouder', 'Pompe à dessouder', mag=1.1)
+def _(s):
+    s.cyl('x', (-24, 0, 5), 5, 36, SILVER, capcol='#E0E0E0')
+    s.cyl('x', (12, 0, 5), 3, 6, '#1E88E5')
+    s.cone('x', (18, 0, 5), 3, 1, 8, '#ECEFF1')
+    s.cyl('x', (-32, 0, 5), 1.4, 8, '#9E9E9E', capcol='#212121')
+    s.cyl('z', (-6, 0, 10), 1.6, 3, '#E53935')
+
+
+@icone(ATELIER, 'bobine-etain', "Bobine d'étain et tresse", mag=1.35)
+def _(s):
+    s.cyl('y', (-8, -6, 12), 11, 12, '#B0BEC5', capcol='#CFD8DC')
+    s.ell('y', (-8, 6.05, 12), 4, '#455A64')
+    s.wire((-8, 6, 23), (4, 6, 24), (8, 6, 10), (14, 6, 2), '#CFD8DC', 1.2)
+    s.box(10, -10, 0, 12, 12, 4, '#1E88E5')
+    s.seg((16, 2, 2), (24, 10, 1), COPPER, w=2)
+
+
+@icone(ATELIER, 'charge-electronique', 'Charge électronique', mag=.95)
+def _(s):
+    x0, x1, z0, z1, y = _bench(s, col='#37474F', scr='#0D1B2A', W=56)
+    s.text('y', (x0 + 13, y, z1 - 6), '2.500 A', 4.6, '#69F0AE')
+    s.text('y', (x0 + 13, y, z0 + 5), '12.00 V', 4.6, '#FFD740')
+    s.cyl('y', (14, 16, 16), 4, 2.4, '#ECEFF1')
+    for x, c in ((10, '#E53935'), (20, '#212121')):
+        s.cyl('y', (x, 16, 6), 2.2, 3, c)
+    for k in range(5):
+        s.seg((-28, -14 + k * 6, 28.02), (28, -14 + k * 6, 28.02), '#263238', w=.8) if False else None
+
+
+@icone(ATELIER, 'lcr-metre', 'LCR-mètre', mag=1.15)
+def _(s):
+    slab_y(s, rrect(-12, 0, 12, 40, 3), -4, 6, '#FB8C00')
+    fy(s, -9, 9, 26, 36, 2.02, '#C5E1A5')
+    s.text('y', (0, 2.04, 31), '47.2 µH', 3.4, '#263238')
+    for i in range(2):
+        for j in range(3):
+            fy(s, -8 + j * 6, -4 + j * 6, 12 + i * 6, 15 + i * 6, 2.02, '#37474F', sw=.4)
+    s.text('y', (0, 2.04, 5), 'L C R', 3, '#FFFFFF')
+
+
+@icone(ATELIER, 'analyseur-spectre', 'Analyseur de spectre', mag=.95)
+def _(s):
+    x0, x1, z0, z1, y = _bench(s, col='#ECEFF1', scr='#0D1B2A', W=60)
+    pts = []
+    for i in range(42):
+        t = i / 41
+        v = .1 + .05 * math.sin(i * 1.7) ** 2 + .7 * math.exp(-((t - .45) / .04) ** 2) + .3 * math.exp(-((t - .7) / .03) ** 2)
+        pts.append((x0 + 1 + t * (x1 - x0 - 2), y, z0 + 1 + v * (z1 - z0 - 3)))
+    s.polyline(pts, '#FFEB3B', w=.8)
+    for i in range(3):
+        for j in range(3):
+            fy(s, 6 + i * 6, 10 + i * 6, 8 + j * 5, 11 + j * 5, 16.02, '#90A4AE', sw=.4)
+    s.cyl('y', (24, 16, 20), 3, 2, '#455A64')
+
+
+@icone(ATELIER, 'camera-thermique-main', 'Caméra thermique portable', mag=1.25)
+def _(s):
+    s.box(-4, -5, 0, 8, 10, 18, '#212121')
+    s.box(-12, -8, 16, 24, 16, 16, '#FB8C00', top='#FFA726')
+    fy(s, -9, 9, 19, 30, 8.02, '#311B92')
+    for k, c in enumerate(('#FFEB3B', '#FF5722', '#E91E63')):
+        s.ell('y', (0, 8.04, 24.5), 4 - k * 1.2, c, stroke=None, n=16)
+
+
+@icone(ATELIER, 'pied-a-coulisse', 'Pied à coulisse numérique', mag=1.05)
+def _(s):
+    s.box(-36, -2, 0, 66, 4, 1.4, SILVER)
+    s.box(-36, -2, 1.4, 4, 4, 0, SILVER) if False else None
+    slab_y(s, [(-36, 0), (-30, 0), (-30, 18), (-36, 22)], -1, 2, SILVER)
+    slab_y(s, [(-24, 0), (-6, 0), (-6, 8), (-18, 8), (-22, 18), (-24, 18)], -1.5, 3, '#ECEFF1')
+    fy(s, -18, -8, 2, 6, 1.52, '#C5E1A5')
+    s.text('y', (-13, 1.55, 4), '12.45', 2.4, '#263238')
+    for x in range(-28, 30, 2):
+        s.seg((x, 2.02, 1.4), (x, 2.02, 0.4 if x % 10 else 0), '#455A64', w=.3) if False else None
+
+
+@icone(ATELIER, 'fraiseuse-cnc', 'Fraiseuse CNC de bureau', mag=.9)
+def _(s):
+    s.box(-34, -26, 0, 68, 52, 4, '#455A64')
+    for x in (-32, 28):
+        s.box(x, -4, 4, 4, 8, 40, '#90A4AE')
+    s.box(-32, -4, 40, 64, 8, 4, '#90A4AE')
+    s.box(-34, -20, 4, 68, 40, 2, '#B0BEC5') if False else None
+    board(s, -16, -14, 4, 32, 28, PCB_GREEN, holes=False)
+    s.box(-6, -6, 26, 12, 12, 14, '#212121')
+    s.cyl('z', (0, 0, 16), 2.4, 10, '#B0BEC5')
+    s.cone('z', (0, 0, 8), .4, 2, 8, SILVER, cap=False)
+
+
+@icone(ATELIER, 'graveuse-laser', 'Graveuse laser', mag=.9)
+def _(s):
+    s.box(-36, -26, 0, 72, 52, 20, '#263238', top='#37474F')
+    s.poly([(-32, -22, 20.02), (32, -22, 20.02), (32, 22, 20.02), (-32, 22, 20.02)], '#FF6F00', extra=' fill-opacity=".35"')
+    s.box(-32, -2, 20, 64, 4, 3, '#90A4AE')
+    s.box(4, -4, 20, 8, 8, 6, '#212121')
+    s.seg((8, 0, 20), (8, 0, 6), '#FF1744', w=.8) if False else None
+    fy(s, 20, 32, 6, 14, 26.02, '#0D1B2A')
+
+
+@icone(ATELIER, 'poste-antistatique', 'Poste antistatique (tapis et bracelet)', mag=.95)
+def _(s):
+    s.box(-36, -22, 0, 72, 44, 1.4, '#1E88E5', top='#2196F3')
+    for x in range(-32, 36, 8):
+        s.seg((x, -22, 1.42), (x, 22, 1.42), '#64B5F6', w=.4)
+    s.ring('z', (14, 6, 1.4), 7, 5, '#212121')
+    s.wire((14, -1, 2), (14, -10, 2), (-10, -12, 2), (-30, -18, 2), '#FDD835', 1)
+    s.cyl('z', (-30, -18, 1.4), 2, 2, SILVER)
+
+
+@icone(ATELIER, 'troisieme-main', 'Troisième main (support à pinces)', mag=1.1)
+def _(s):
+    s.box(-16, -12, 0, 32, 24, 5, '#424242')
+    s.cyl('z', (0, 0, 5), 1.4, 20, SILVER)
+    for side in (-1, 1):
+        s.polyline([(0, 0, 25), (side * 10, 0, 30), (side * 18, 0, 26)], SILVER, w=1.6, outline=True)
+        s.box(side * 18 - 3, -1, 22, 6, 2, 3, SILVER)
+    s.ring('y', (0, 0, 36), 8, 6.6, '#9E9E9E')
+    s.poly([(6.6 * math.cos(math.radians(a)), .02, 36 + 6.6 * math.sin(math.radians(a))) for a in range(0, 360, 15)], '#B3E5FC',
+           stroke=None, extra=' fill-opacity=".5"')

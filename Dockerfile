@@ -25,7 +25,20 @@ RUN for f in packages/fossflow-app/src/App.tsx packages/fossflow-app/src/EditorP
       grep -q "isoflowIsopack, ...electronicsPacks" "$f" && grep -q "from './electronique'" "$f" \
       || { echo "Correctif non appliqué sur $f (le code amont a changé)"; exit 1; }; \
     done
+# Pas de service worker : il servait une ancienne version après chaque reconstruction
+RUN sed -i "s#if (process.env.NODE_ENV === 'production') {#if (false) {#" packages/fossflow-app/src/index.tsx && \
+    grep -q "if (false) {" packages/fossflow-app/src/index.tsx \
+    || { echo "Correctif service worker non appliqué (le code amont a changé)"; exit 1; }
+# Un diagramme enregistré sur le serveur garde la liste d'icônes du moment où il a été sauvé ;
+# on y ajoute les icônes apparues depuis, pour qu'elles restent disponibles à l'ouverture
+RUN sed -i 's#^      finalIcons = loadedIcons;#      finalIcons = [...loadedIcons, ...iconPackManager.loadedIcons.filter((i: any) => !loadedIcons.some((l: any) => l.id === i.id))];#' packages/fossflow-app/src/App.tsx && \
+    grep -q "iconPackManager.loadedIcons.filter((i: any) => !loadedIcons" packages/fossflow-app/src/App.tsx \
+    || { echo "Correctif chargement serveur non appliqué (le code amont a changé)"; exit 1; }
+# index.html et le service worker ne doivent jamais être servis depuis le cache
+RUN sed -i 's@^    # Serve static files@    location ~ ^/(index[.]html|service-worker[.]js)?$ {\n        root /usr/share/nginx/html;\n        add_header Cache-Control "no-cache, no-store, must-revalidate";\n        try_files $uri /index.html;\n    }\n\n&@' nginx.conf && \
+    grep -q "no-store" nginx.conf || { echo "Correctif nginx non appliqué"; exit 1; }
 RUN npm run build:lib && npm run build:app
+COPY correctifs/service-worker.js packages/fossflow-app/build/service-worker.js
 
 # --- 3. Image finale : identique à celle de FossFLOW (nginx + backend de stockage) ---
 FROM node:24-alpine
