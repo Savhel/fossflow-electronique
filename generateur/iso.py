@@ -46,6 +46,10 @@ def dark(c, f=0.3):
     return mix(c, '#000000', f)
 
 
+def esc(t):
+    return str(t).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+
+
 def P(x, y, z):
     k = K * MAG
     return ((x - y) * C * k, (x + y) * S * k - z * k)
@@ -304,7 +308,7 @@ class Icon:
         self.ops.append(
             f'<text transform="matrix({m[0]:.4f} {m[1]:.4f} {m[2]:.4f} {m[3]:.4f} {X:.2f} {Y:.2f})" x="0" y="0" '
             f'font-family="Arial, Helvetica, sans-serif" font-size="{size}" font-weight="{weight}" fill="{col}" '
-            f'text-anchor="{anchor}" dominant-baseline="central">{txt}</text>')
+            f'text-anchor="{anchor}" dominant-baseline="central">{esc(txt)}</text>')
 
     def raw(self, s):
         self.ops.append(s)

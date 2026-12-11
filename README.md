@@ -1,6 +1,6 @@
 # FossFLOW électronique
 
-FossFLOW auto-hébergé avec un pack de 226 icônes isométriques pour l'électronique et l'électricité, dessinées dans le style des icônes d'origine (contour sombre, trois faces ombrées, ombre portée).
+FossFLOW auto-hébergé avec un pack de 425 icônes isométriques pour l'électronique, l'électricité, les réseaux, l'informatique, l'IA, le DevOps, la cybersécurité, le trafic routier et la vidéosurveillance, dessinées dans le style des icônes d'origine (contour sombre, trois faces ombrées, ombre portée).
 
 ## Lancer
 
@@ -31,6 +31,16 @@ Dans la barre de gauche de l'éditeur, les icônes sont rangées par catégorie 
 | Électrique · Installation | disjoncteurs, différentiel, contacteurs, tableau, armoire, prises, câbles, automate, borne VE |
 | Actionneurs | moteurs DC, servo, pas-à-pas, brushless, ventilateur, pompe, électrovanne, vérin |
 | Mesure et atelier | multimètre, oscilloscope, générateur de fonctions, analyseur logique, fer et station de soudage, imprimante 3D |
+| Réseau et télécoms | routeurs (Wi-Fi, 4G), switchs 24/48 ports, points d'accès, box, pare-feu, baie, brassage, fibre, SFP, PoE, antenne relais, parabole, satellite, Internet, NAS |
+| Salle informatique et serveurs | baies et rangées de baies, serveurs 1U/2U/tour/lames, stockage, climatisation, KVM, postes, écrans, disques, SSD, bandes LTO, faux plancher, chemins de câbles |
+| IA, ML et Deep Learning | GPU, serveur et cluster GPU, puce IA, réseaux de neurones (dense, convolutif, transformer), LLM, jeux de données, base vectorielle, agents, graphe de connaissances |
+| Logiciel et architecture | bases SQL/NoSQL, entrepôt, cache, serveur web, passerelle API, microservices, serverless, files et bus d'événements, applications, code, logs, stockage objet, utilisateurs |
+| DevOps et MLOps | pipelines CI/CD et ML, dépôt Git, artefact, conteneur, orchestrateur, registres, IaC, supervision, alertes, tests, bleu/vert, feature flag, suivi d'expériences, registre de modèles, feature store, inférence, dérive |
+| Cybersécurité | bouclier, cadenas, clé, certificat, coffre à secrets, pare-feu, IDS/IPS, SOC, virus, attaquant, hameçonnage, MFA, VPN, sauvegarde, scan de vulnérabilités, honeypot, clé FIDO |
+| Trafic, routes et véhicules | tuiles de route (droite, carrefours, rond-point, virage, autoroute, parking, passage piéton), feux, panneaux, PMV, radar, armoire de feux, boucle de détection, barrière, voitures, bus, camion, tram, deux-roues, drone |
+| Caméras et sûreté | caméras bullet, dôme, PTZ, 360°, thermique, LAPI, sur mât, solaire 4G, NVR, mur d'images, poste de supervision, interphone, badge, biométrie, tourniquet, détecteurs, centrale d'alarme |
+| Bâtiments et sites | maison, immeuble de bureaux, usine, entrepôt, centre de données, hôpital, commerce, école |
+| IoT et bâtiment connecté | capteur sans fil, passerelle, thermostat, prise et serrure connectées, station météo, traceur GPS, balise BLE, enceinte, ampoule, compteur d'eau |
 
 `pack/galerie.html` montre toutes les icônes sur leur tuile, sans lancer FossFLOW.
 

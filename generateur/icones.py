@@ -2403,3 +2403,2458 @@ MAGS = {
     'stm32-bluepill': 1.3,
 }
 REG[:] = [(c, i, n, f, MAGS.get(i[5:], m)) for c, i, n, f, m in REG]
+
+
+# =============================================================================
+# DOMAINES INFORMATIQUE, RÉSEAU, IA, TRAFIC, VIDÉO : outils communs
+# =============================================================================
+from iso import SW, P, fmt, hull, mix  # noqa: E402
+
+RESEAU = 'Réseau et télécoms'
+SALLE = 'Salle informatique et serveurs'
+IA = 'IA, ML et Deep Learning'
+LOGICIEL = 'Logiciel et architecture'
+TRAFIC = 'Trafic, routes et véhicules'
+VIDEO = 'Caméras et sûreté'
+
+
+def fy(s, x0, x1, z0, z1, y, col, stroke=OUT, sw=SW):
+    """Rectangle posé sur une face avant (normale +y)."""
+    s.poly([(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], col, stroke=stroke, sw=sw)
+
+
+def fx(s, y0, y1, z0, z1, x, col, stroke=OUT, sw=SW):
+    """Rectangle posé sur une face droite (normale +x)."""
+    s.poly([(x, y0, z0), (x, y1, z0), (x, y1, z1), (x, y0, z1)], col, stroke=stroke, sw=sw)
+
+
+def fz(s, x0, x1, y0, y1, z, col, stroke=OUT, sw=SW):
+    """Rectangle posé à plat."""
+    s.poly([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], col, stroke=stroke, sw=sw)
+
+
+def ngon(cx, cz, r, n, rot=0.0):
+    return [(cx + r * math.cos(math.radians(rot + 360 * i / n)), cz + r * math.sin(math.radians(rot + 360 * i / n)))
+            for i in range(n)]
+
+
+def rrect(x0, z0, x1, z1, r, n=4):
+    pts = []
+    for cx, cz, a0 in ((x1 - r, z0 + r, -90), (x1 - r, z1 - r, 0), (x0 + r, z1 - r, 90), (x0 + r, z0 + r, 180)):
+        for k in range(n + 1):
+            a = math.radians(a0 + 90 * k / n)
+            pts.append((cx + r * math.cos(a), cz + r * math.sin(a)))
+    return pts
+
+
+def slab_y(s, pts, y0, t, col, front=None):
+    """Plaque verticale : profil (x, z) extrudé de y0 à y0+t, face avant vers +y."""
+    if sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(pts, pts[1:] + pts[:1])) < 0:
+        pts = pts[::-1]
+    smooth = len(pts) > 8
+    for p, q in zip(pts, pts[1:] + pts[:1]):
+        nx, nz = q[1] - p[1], -(q[0] - p[0])
+        if nx > 1e-9 or nz > 1e-9:
+            c = light(col, .25) if nz >= abs(nx) else dark(col, .3)
+            s.poly([(p[0], y0, p[1]), (q[0], y0, q[1]), (q[0], y0 + t, q[1]), (p[0], y0 + t, p[1])], c,
+                   stroke=c if smooth else OUT, sw=.4 if smooth else SW)
+    s.poly([(x, y0 + t, z) for x, z in pts], front or col)
+    if smooth:
+        h = hull([P(x, y, z) for x, z in pts for y in (y0, y0 + t)])
+        s.path2(h, 'none')
+
+
+def leds_y(s, xs, y, z, cols, r=.8):
+    for i, x in enumerate(xs):
+        s.ell('y', (x, y + .05, z), r, cols[i % len(cols)], stroke=None, n=10)
+
+
+def ports_y(s, x0, y, z, n, pitch=4.0, w=3.0, h=2.6, col='#141414', rows=1, dz=3.6):
+    for r in range(rows):
+        for i in range(n):
+            fy(s, x0 + i * pitch, x0 + i * pitch + w, z + r * dz, z + r * dz + h, y + .05, col, stroke=None)
+
+
+def wifi_y(s, cx, cy, cz, col='#1E88E5', k=3, r0=3.5, step=3.2, w=1.5):
+    for i in range(k):
+        r = r0 + i * step
+        s.polyline([(cx + r * math.cos(math.radians(a)), cy, cz + r * math.sin(math.radians(a)))
+                    for a in range(40, 141, 10)], col, w=w)
+    s.ell('y', (cx, cy, cz), 1.3, col, stroke=None, n=10)
+
+
+def person(s, x, y, col='#1E88E5', k=1.0, skin='#F1C27D', legs='#37474F'):
+    for dy in (-1.6 * k, 1.6 * k):
+        s.cyl('z', (x, y + dy, 0), 1.6 * k, 11 * k, legs, n=16)
+    s.cyl('z', (x, y, 10 * k), 4.4 * k, 11 * k, col, n=24)
+    s.sphere((x, y, 25 * k), 3.6 * k, skin)
+
+
+def pole(s, x, y, h, r=1.5, col='#8A939C', z0=0):
+    s.cyl('z', (x, y, z0), r, h, col, n=18)
+
+
+def monitor(s, cx, cy, w, h, z0=0, col='#1E1E1E', scr='#0D1B2A', stand=True):
+    """Écran sur pied, dalle tournée vers +y. Renvoie (x0, x1, z0, z1, y) de la zone d'affichage."""
+    if stand:
+        s.cbox(cx, cy - 1, z0, w * .4, 8, 1.4, col)
+        s.cbox(cx, cy - 2, z0 + 1.4, 3, 2, 6, col)
+    zb = z0 + (7.4 if stand else 0)
+    s.box(cx - w / 2, cy - 1.5, zb, w, 3, h, col)
+    fy(s, cx - w / 2 + 1.2, cx + w / 2 - 1.2, zb + 1.2, zb + h - 1.2, cy + 1.5, scr)
+    return cx - w / 2 + 1.2, cx + w / 2 - 1.2, zb + 1.2, zb + h - 1.2, cy + 1.55
+
+
+def doc_y(s, cx, cy, w, h, z0=0, col='#FFFFFF', t=1.6):
+    x0, x1, z1 = cx - w / 2, cx + w / 2, z0 + h
+    slab_y(s, [(x0, z0), (x1, z0), (x1, z1 - 5), (x1 - 5, z1), (x0, z1)], cy, t, col)
+    s.poly([(x1 - 5, cy + t, z1), (x1 - 5, cy + t, z1 - 5), (x1, cy + t, z1 - 5)], dark(col, .12))
+    return x0, x1, z0, z1, cy + t + .05
+
+
+def lines_y(s, x0, x1, z_top, n, y, cols=('#9E9E9E',), gap=3.4, w=1.1, indent=()):
+    for i in range(n):
+        xi = x0 + (indent[i % len(indent)] if indent else 0)
+        xe = x1 - (i * 7 % 9)
+        s.seg((xi, y, z_top - i * gap), (max(xe, xi + 3), y, z_top - i * gap), cols[i % len(cols)], w=w, cap='butt')
+
+
+# =============================================================================
+# RÉSEAU ET TÉLÉCOMS
+# =============================================================================
+
+@icone(RESEAU, 'routeur-wifi', 'Routeur Wi-Fi', mag=1.2)
+def _(s):
+    s.box(-20, -11, 0, 40, 22, 8, '#2B2F33', top='#3A3F45')
+    leds_y(s, [-14 + i * 3.2 for i in range(6)], 11, 4, ['#43A047', '#43A047', '#1E88E5', '#43A047', '#FFB300', '#43A047'])
+    ports_y(s, 4, 11, 2.4, 4, pitch=3.8, w=3, h=3.4, col='#FFB300' if False else '#141414')
+    for x, a in ((-15, -12), (0, 0), (15, 12)):
+        s.seg((x, -8, 8), (x + a * .35, -8, 34), '#2B2F33', w=3.2, outline=True)
+    wifi_y(s, 0, 11, 16, '#1E88E5')
+
+
+@icone(RESEAU, 'routeur-4g', 'Routeur 4G / 5G', mag=1.25)
+def _(s):
+    s.box(-16, -10, 0, 32, 20, 9, '#ECEFF1')
+    fy(s, -12, -2, 3, 6.5, 10, '#263238')
+    s.text('y', (-7, 10.1, 4.8), '5G', 2.6, '#69F0AE')
+    leds_y(s, [2, 5, 8, 11], 10, 6, ['#43A047', '#43A047', '#1E88E5', '#FFB300'])
+    for x in (-12, 12):
+        s.cyl('z', (x, -7, 9), 1.8, 24, '#2B2F33', capcol='#3A3F45')
+
+
+@icone(RESEAU, 'switch-24', 'Commutateur 24 ports', mag=1.05)
+def _(s):
+    s.box(-36, -16, 0, 72, 32, 7, '#4A5560', top='#5D6973')
+    ports_y(s, -31, 16, .9, 12, pitch=4.2, w=3.4, h=2.3, rows=2, dz=2.8)
+    ports_y(s, 22, 16, 1.4, 2, pitch=5, w=4, h=4, col='#7F8790')
+    leds_y(s, [-31 + i * 4.2 + 1.7 for i in range(12)], 16, 6.4, ['#43A047', '#FFB300'], r=.5)
+    s.text('z', (-20, 0, 7), 'SWITCH 24', 4, '#C9D1D8')
+
+
+@icone(RESEAU, 'switch-48', 'Commutateur 48 ports PoE', mag=1.0)
+def _(s):
+    s.box(-40, -18, 0, 80, 36, 12, '#1F3A5F', top='#2A4C78')
+    for row in range(4):
+        ports_y(s, -36, 18, 1 + row * 2.7, 12, pitch=4.4, w=3.6, h=2.2)
+    for i in range(4):
+        fy(s, 20 + i * 4.6, 23.8 + i * 4.6, 3, 8, 18.05, '#7F8790', stroke=None)
+    leds_y(s, [16], 18, 10, ['#43A047'])
+    s.text('z', (-10, 0, 12), '48 × PoE+', 5, '#C9D1D8')
+
+
+@icone(RESEAU, 'point-acces-wifi', "Point d'accès Wi-Fi", mag=1.35)
+def _(s):
+    s.cyl('z', (0, 0, 0), 15, 4, '#F5F5F5', capcol='#FFFFFF')
+    s.ell('z', (0, 0, 4), 11, 'none', stroke='#E0E0E0')
+    s.ell('z', (0, 6, 4), 1.2, '#1E88E5', stroke=None, n=12)
+    wifi_y(s, 0, 0, 12, '#1E88E5')
+
+
+@icone(RESEAU, 'repeteur-wifi', 'Répéteur Wi-Fi', mag=1.5)
+def _(s):
+    s.box(-8, -4, 0, 16, 8, 20, '#F5F5F5')
+    for x in (-3, 3):
+        s.cyl('y', (x, -8, 7), .9, 4, SILVER)
+    leds_y(s, [-3, 0, 3], 4, 15, ['#43A047', '#1E88E5', '#1E88E5'])
+    wifi_y(s, 0, 4, 22, '#1E88E5', k=2)
+
+
+@icone(RESEAU, 'box-internet', 'Box internet / modem', mag=1.3)
+def _(s):
+    s.box(-15, -8, 0, 30, 16, 2, '#1A1A1A')
+    s.box(-13, -5, 2, 26, 10, 30, '#263238', top='#37474F')
+    leds_y(s, [-7, -3, 1, 5], 5, 26, ['#43A047', '#43A047', '#1E88E5', '#FFB300'])
+    s.text('y', (0, 5, 14), 'FIBRE', 4, '#B0BEC5')
+
+
+@icone(RESEAU, 'pare-feu', 'Pare-feu (appliance)', mag=1.1)
+def _(s):
+    s.box(-28, -16, 0, 56, 32, 10, '#C62828', top='#E53935')
+    ports_y(s, -24, 16, 2.5, 8, pitch=4.2, w=3.4, h=3.2)
+    leds_y(s, [12, 15, 18], 16, 6, ['#43A047', '#43A047', '#FFB300'])
+    for z in (2.5, 5, 7.5):
+        s.seg((-28, -16 + 0, z), (-28, 16, z), '#8E1B1B', w=.5) if False else None
+    bricks = [(-24, -12), (-12, -12), (0, -12), (12, -12), (-18, -4), (-6, -4), (6, -4), (18, -4), (-24, 4),
+              (-12, 4), (0, 4), (12, 4)]
+    for x, y in bricks:
+        fz(s, x, x + 11, y, y + 7, 10, '#EF5350', stroke='#8E1B1B', sw=.5)
+    s.text('y', (20, 16, 2.6), 'FW', 3, '#FFCDD2')
+
+
+@icone(RESEAU, 'panneau-brassage', 'Panneau de brassage', mag=1.05)
+def _(s):
+    s.box(-38, -6, 0, 76, 12, 9, '#3A3F45', top='#4A5057')
+    ports_y(s, -34, 6, 3, 16, pitch=4.3, w=3.4, h=3.2)
+    cols = ['#1E88E5', '#FDD835', '#43A047', '#E53935', '#8E24AA', '#FB8C00']
+    for i in range(16):
+        if i % 3 == 2:
+            continue
+        x = -32.3 + i * 4.3
+        c = cols[i % len(cols)]
+        s.cbox(x, 7.5, 3.2, 2.6, 3, 3.2, c, sw=.4)
+        s.wire((x, 9, 4.8), (x, 16, 4.8), (x + 4, 18, -2), (x + 6, 22, -6), c, 1.3)
+
+
+@icone(RESEAU, 'baie-reseau-murale', 'Baie réseau murale', mag=1.05)
+def _(s):
+    s.box(-24, -16, 0, 48, 32, 40, '#2B2F33', top='#3A3F45')
+    fy(s, -22, 22, 2, 38, 16, '#1A1D20')
+    s.box(-20, 10, 28, 40, 6, 5, '#4A5560')
+    ports_y(s, -18, 16, 29, 12, pitch=3, w=2.2, h=2.6)
+    s.box(-20, 10, 20, 40, 6, 5, '#3A3F45')
+    ports_y(s, -18, 16, 21, 12, pitch=3, w=2.2, h=2.6)
+    s.box(-20, 10, 8, 40, 6, 7, '#5D6973')
+    leds_y(s, [-14, -10], 16, 11.5, ['#43A047', '#1E88E5'])
+    s.poly([(-22, 16.3, 2), (22, 16.3, 2), (22, 16.3, 38), (-22, 16.3, 38)], '#9FD3F2',
+           extra=' fill-opacity=".18"')
+    s.box(19, 16.3, 16, 2, 1.4, 8, '#B0B6BC')
+
+
+@icone(RESEAU, 'jarretiere-optique', 'Jarretière fibre optique', mag=1.3)
+def _(s):
+    s.wire((-14, -3, 4), (4, -3, 22), (10, 12, 14), (24, 4, 4), '#FFB300', 1.8)
+    s.wire((-14, 3, 4), (6, 3, 24), (14, 16, 12), (24, 10, 4), '#FFB300', 1.8)
+    for y in (-3, 3):
+        s.cbox(-20, y, 2, 10, 4, 4, '#1E88E5')
+        s.cyl('x', (-28, y, 4), .9, 3, '#ECEFF1')
+    for y in (4, 10):
+        s.cbox(29, y, 2, 10, 4, 4, '#1E88E5')
+    s.ell('x', (-28, -3, 4), 1.4, '#FFF59D', stroke=None, n=10)
+
+
+@icone(RESEAU, 'convertisseur-media', 'Convertisseur média fibre / cuivre', mag=1.35)
+def _(s):
+    s.box(-14, -10, 0, 28, 20, 8, '#90A4AE')
+    fy(s, -11, -5, 2, 6, 10, '#141414')
+    fy(s, -2, 6, 2.5, 5.5, 10, '#1E88E5')
+    leds_y(s, [9, 11.5], 10, 5, ['#43A047', '#FFB300'])
+    s.wire((2, 12, 4), (2, 20, 4), (6, 24, 1), (12, 28, 0), '#FFB300', 1.4)
+
+
+@icone(RESEAU, 'module-sfp', 'Module SFP', mag=1.7)
+def _(s):
+    s.box(-14, -3.5, 0, 26, 7, 4, '#C9CED4')
+    s.box(12, -3.5, .4, 2, 7, 3.2, '#1A1A1A')
+    s.seg((-14, -2.5, 2), (-20, -2.5, 2), '#1E88E5', w=1.4, outline=True)
+    s.seg((-14, 2.5, 2), (-20, 2.5, 2), '#1E88E5', w=1.4, outline=True)
+    s.seg((-20, -2.5, 2), (-20, 2.5, 2), '#1E88E5', w=1.4, outline=True)
+    s.text('z', (-2, 0, 4), 'SFP+', 3, '#455A64')
+
+
+@icone(RESEAU, 'injecteur-poe', 'Injecteur PoE', mag=1.4)
+def _(s):
+    s.wire((-14, 0, 3), (-22, 0, 3), (-24, 10, 1), (-30, 16, 0), '#1E1E1E', 1.8)
+    s.box(-14, -8, 0, 28, 16, 7, '#2B2F33', top='#3A3F45')
+    fy(s, -8, -3, 1.5, 5, 8, '#141414')
+    fy(s, 3, 8, 1.5, 5, 8, '#141414')
+    leds_y(s, [11], 8, 3.5, ['#43A047'])
+    s.text('z', (0, 0, 7), 'PoE', 4, '#B0BEC5')
+
+
+@icone(RESEAU, 'antenne-relais', 'Antenne relais 4G / 5G', mag=.7)
+def _(s):
+    s.cast = .3
+    s.cbox(0, 0, 0, 14, 14, 3, '#9E9E9E')
+    s.cone('z', (0, 0, 3), 4, 2.4, 96, '#ECEFF1')
+    for a in (-30, 90, 210):
+        r = math.radians(a)
+        x, y = 5 * math.cos(r), 5 * math.sin(r)
+        s.box(x - 2.6, y - 2.6, 72, 5.2, 5.2, 22, '#F5F5F5')
+    s.cyl('y', (0, 2, 66), 5, 2.4, '#ECEFF1', capcol='#CFD8DC')
+    for x in (-24, 24):
+        pass
+
+
+@icone(RESEAU, 'antenne-parabolique', 'Antenne parabolique', mag=1.05)
+def _(s):
+    s.cbox(0, 0, 0, 16, 16, 2, '#9E9E9E')
+    s.cyl('z', (0, 0, 2), 2, 18, '#9E9E9E')
+    s.cone('x', (-2, 0, 26), 4, 20, 6, '#ECEFF1', capcol='#CFD8DC')
+    s.seg((4, 0, 26), (18, 0, 26), '#9E9E9E', w=1.4, outline=True)
+    s.cbox(19, 0, 24, 4, 4, 4, '#455A64')
+
+
+@icone(RESEAU, 'satellite', 'Satellite de télécommunication', mag=.95)
+def _(s):
+    s.cast = .4
+    for y0 in (-40, 10):
+        s.box(-10, y0, 30, 20, 30, 1.4, '#1C3D7A', top='#2B55A3')
+        for k in range(1, 5):
+            s.seg((-10, y0 + k * 6, 31.4), (10, y0 + k * 6, 31.4), '#5C7FBF', w=.5)
+    s.seg((0, -10, 31), (0, 10, 31), '#9E9E9E', w=1.4, outline=True)
+    s.cbox(0, 0, 22, 16, 16, 18, '#D4AF37', top='#E6C65C')
+    s.cone('z', (0, 0, 40), 2, 9, 4, '#ECEFF1')
+
+
+@icone(RESEAU, 'internet', 'Internet (globe)', mag=1.2)
+def _(s):
+    s.cast = .6
+    s.sphere((0, 0, 22), 20, '#1E88E5')
+    for z, r in ((22, 15.5), (29.5, 13.4), (14.5, 13.4)):
+        s.ell('z', (0, 0, z), r, 'none', stroke='#BBDEFB', sw=.7)
+    for k in (-1, 0, 1):
+        a = math.radians(45 + k * 35)
+        s.polyline([(15.5 * math.cos(t) * math.cos(a), 15.5 * math.cos(t) * math.sin(a), 22 + 15.5 * math.sin(t))
+                    for t in [math.radians(v) for v in range(-80, 81, 10)]], '#BBDEFB', w=.7)
+
+
+@icone(RESEAU, 'telephone-ip', 'Téléphone IP', mag=1.3)
+def _(s):
+    s.poly([(-18, -12, 0), (18, -12, 0), (18, 12, 0), (-18, 12, 0)], '#263238', track=True)
+    slab = [(-12, 0), (12, 0), (12, 6), (-12, 14)]
+    s.box(-18, -12, 0, 36, 24, 5, '#263238', top='#37474F')
+    s.poly([(-18, -12, 5), (18, -12, 5), (18, -12, 13), (-18, -12, 13)], '#263238')
+    s.poly([(-18, -12, 13), (18, -12, 13), (18, 12, 5), (-18, 12, 5)], '#37474F')
+    s.poly([(18, -12, 5), (18, -12, 13), (18, 12, 5)], '#1C2429')
+    s.poly([(4, -9, 12.1), (15, -9, 12.1), (15, -2, 9.8), (4, -2, 9.8)], '#9FD3F2')
+    for i in range(3):
+        for j in range(3):
+            x, y = 6 + i * 3.4, 2 + j * 3
+            z = 13 - (y + 12) / 24 * 8 + .1
+            s.ell('z', (x, y, z), .9, '#B0BEC5', stroke=None, n=10)
+    s.stadium(-10, 0, 12.5, 18, 3.4, 3, '#2B2F33')
+
+
+@icone(RESEAU, 'nas', 'Serveur de stockage NAS', mag=1.25)
+def _(s):
+    s.box(-12, -14, 0, 24, 28, 26, '#2B2F33', top='#3A3F45')
+    for i in range(4):
+        x = -10 + i * 5
+        fy(s, x, x + 4.2, 4, 22, 14, '#1A1D20')
+        leds_y(s, [x + 2.1], 14, 20, ['#43A047' if i < 3 else '#1E88E5'], r=.6)
+    s.text('z', (0, 0, 26), 'NAS', 5, '#B0BEC5')
+
+
+# =============================================================================
+# SALLE INFORMATIQUE ET SERVEURS
+# =============================================================================
+
+def _server_unit(s, x0, y0, z, w, d, h, col='#2B2F33', bays=8, led='#43A047', vent=True):
+    s.box(x0, y0, z, w, d, h, col, top=light(col, .15))
+    yf = y0 + d
+    bw = (w * .62) / bays
+    for i in range(bays):
+        xb = x0 + 2 + i * bw
+        fy(s, xb + .3, xb + bw - .3, z + h * .2, z + h * .8, yf + .02, '#16181B', stroke=None)
+        s.ell('y', (xb + bw - 1, yf + .06, z + h * .5), .45, led if i % 4 else '#1E88E5', stroke=None, n=8)
+    if vent:
+        for k in range(4):
+            xv = x0 + w * .7 + k * 2.4
+            fy(s, xv, xv + 1.2, z + h * .25, z + h * .75, yf + .02, '#16181B', stroke=None)
+
+
+def _rack(s, x0=-16, y0=-18, w=32, d=36, h=84, col='#1E2226', fill=True, accent='#43A047'):
+    s.box(x0, y0, 0, w, d, h, col, top=light(col, .12))
+    yf = y0 + d
+    fy(s, x0 + 2, x0 + w - 2, 2, h - 2, yf, '#0E1012')
+    if fill:
+        z = 4
+        sizes = [3, 3, 6, 3, 3, 9, 3, 6, 3, 3, 9, 6]
+        for i, u in enumerate(sizes):
+            if z + u > h - 4:
+                break
+            fy(s, x0 + 3, x0 + w - 3, z, z + u - .5, yf + .03, '#3A3F45', stroke='#0E1012', sw=.4)
+            leds_y(s, [x0 + 5, x0 + 7], yf + .04, z + u / 2 - .2, [accent, '#1E88E5'], r=.45)
+            for k in range(5):
+                xv = x0 + w * .5 + k * 2
+                s.seg((xv, yf + .05, z + .8), (xv, yf + .05, z + u - 1.3), '#22262A', w=.5)
+            z += u + .6
+
+
+@icone(SALLE, 'baie-serveurs', 'Baie serveurs 42U', mag=.85)
+def _(s):
+    s.cast = .5
+    _rack(s)
+
+
+@icone(SALLE, 'rangee-baies', 'Rangée de baies (allée)', mag=.62)
+def _(s):
+    s.cast = .45
+    for x0 in (-50, -16, 18):
+        _rack(s, x0=x0, w=32)
+
+
+@icone(SALLE, 'serveur-1u', 'Serveur rack 1U', mag=1.0)
+def _(s):
+    _server_unit(s, -36, -22, 0, 72, 44, 5, bays=10)
+    s.text('z', (0, 0, 5), 'SERVEUR 1U', 4, '#8C96A0')
+
+
+@icone(SALLE, 'serveur-2u', 'Serveur rack 2U', mag=1.0)
+def _(s):
+    _server_unit(s, -36, -22, 0, 72, 44, 10, bays=12)
+    s.text('z', (0, 0, 10), 'SERVEUR 2U', 4, '#8C96A0')
+
+
+@icone(SALLE, 'serveur-tour', 'Serveur tour', mag=1.15)
+def _(s):
+    s.box(-12, -20, 0, 24, 40, 40, '#2B2F33', top='#3A3F45')
+    for i in range(4):
+        fy(s, -9, 9, 4 + i * 5, 8.4 + i * 5, 20, '#16181B')
+        leds_y(s, [7], 20, 6.2 + i * 5, ['#43A047'], r=.5)
+    fy(s, -9, 9, 26, 36, 20, '#3A3F45')
+    s.ell('y', (6, 20.06, 33), 1.3, '#1E88E5', stroke=None, n=10)
+
+
+@icone(SALLE, 'chassis-lames', 'Châssis de serveurs lames', mag=1.0)
+def _(s):
+    s.box(-30, -20, 0, 60, 40, 34, '#2B2F33', top='#3A3F45')
+    for i in range(12):
+        x = -27 + i * 4.5
+        fy(s, x, x + 4, 3, 31, 20, '#3A3F45', stroke='#16181B', sw=.4)
+        leds_y(s, [x + 2], 20, 28, ['#43A047' if i % 5 else '#FFB300'], r=.5)
+        s.seg((x + 2, 20.05, 6), (x + 2, 20.05, 24), '#22262A', w=.6)
+
+
+@icone(SALLE, 'baie-stockage', 'Baie de stockage (SAN)', mag=1.0)
+def _(s):
+    s.box(-32, -20, 0, 64, 40, 22, '#1F3A5F', top='#2A4C78')
+    for r in range(2):
+        for i in range(12):
+            x = -29 + i * 4.8
+            fy(s, x, x + 4.3, 2.5 + r * 9.5, 10.5 + r * 9.5, 20, '#16181B')
+            leds_y(s, [x + 2.1], 20, 9 + r * 9.5, ['#43A047' if (i + r) % 6 else '#1E88E5'], r=.5)
+    s.text('z', (0, 0, 22), 'SAN', 6, '#90A4AE')
+
+
+@icone(SALLE, 'climatisation-salle', 'Climatisation de précision', mag=.95)
+def _(s):
+    s.box(-20, -16, 0, 40, 32, 70, '#ECEFF1')
+    fy(s, -16, 16, 40, 66, 16, '#D5DADF')
+    for z in range(42, 66, 3):
+        s.seg((-15, 16.05, z), (15, 16.05, z), '#9EA7B0', w=.8)
+    fy(s, -16, 16, 4, 34, 16, '#E3E7EA')
+    fy(s, -6, 6, 24, 30, 16.05, '#263238')
+    s.text('y', (0, 16.1, 27), '21,0 °C', 3, '#69F0AE')
+    for z in range(6, 20, 2):
+        s.seg((-14, 16.05, z), (14, 16.05, z), '#B0B6BC', w=.5)
+
+
+@icone(SALLE, 'console-kvm', 'Console KVM en baie', mag=1.05)
+def _(s):
+    s.box(-30, -20, 0, 60, 40, 4, '#2B2F33', top='#3A3F45')
+    fz(s, -26, 26, -6, 16, 4, '#3A3F45')
+    for r in range(4):
+        for i in range(12):
+            fz(s, -24 + i * 4, -21 + i * 4, -4 + r * 3.4, -1.6 + r * 3.4, 4.05, '#1A1A1A', stroke=None)
+    s.poly([(-28, -20, 4), (28, -20, 4), (28, -24, 36), (-28, -24, 36)], '#2B2F33')
+    s.poly([(-25, -20.4, 7), (25, -20.4, 7), (25, -23.6, 33), (-25, -23.6, 33)], '#1E88E5')
+    s.text('y', (0, -21.8, 20), 'KVM', 6, '#E3F2FD') if False else None
+
+
+@icone(SALLE, 'poste-de-travail', 'Poste de travail', mag=.95)
+def _(s):
+    s.box(-34, -18, 0, 68, 36, 24, '#C8A27A', top='#D9B48C')
+    s.box(18, -14, 24, 12, 24, 26, '#2B2F33', top='#3A3F45')
+    leds_y(s, [24], 10, 46, ['#1E88E5'])
+    x0, x1, z0, z1, y = monitor(s, -6, -8, 38, 22, z0=24)
+    fy(s, x0 + 2, x1 - 2, z1 - 4, z1 - 1.5, y, '#1E88E5', stroke=None)
+    fy(s, x0 + 2, x0 + 12, z0 + 2, z1 - 6, y, '#263238', stroke=None)
+    fy(s, x0 + 14, x1 - 2, z0 + 2, z1 - 6, y, '#37474F', stroke=None)
+    s.box(-22, 2, 24, 30, 10, 1.4, '#ECEFF1')
+    s.stadium(16, 8, 24, 2, 2, 1.4, '#ECEFF1')
+
+
+@icone(SALLE, 'ecran', 'Écran / moniteur', mag=1.1)
+def _(s):
+    x0, x1, z0, z1, y = monitor(s, 0, 0, 52, 30)
+    g = s.grad(P(x0, y, z1), P(x1, y, z0), '#000', [(0, '#1565C0'), (1, '#4FC3F7')])
+    fy(s, x0, x1, z0, z1, y, g)
+
+
+@icone(SALLE, 'ordinateur-portable', 'Ordinateur portable', mag=1.15)
+def _(s):
+    s.box(-22, -14, 0, 44, 28, 2, '#B0B6BC', top='#CFD4D9')
+    fz(s, -18, 18, -11, 4, 2.02, '#3A3F45')
+    for r in range(4):
+        for i in range(12):
+            fz(s, -17 + i * 3, -14.8 + i * 3, -10 + r * 3.6, -7.6 + r * 3.6, 2.05, '#1A1A1A', stroke=None)
+    fz(s, -6, 6, 6, 12, 2.03, '#C2C7CC')
+    s.poly([(-22, -14, 2), (22, -14, 2), (22, -20, 30), (-22, -20, 30)], '#B0B6BC')
+    s.poly([(-20, -14.6, 4.5), (20, -14.6, 4.5), (20, -19.4, 28), (-20, -19.4, 28)], '#0D1B2A')
+    s.poly([(-18, -14.8, 6), (0, -14.8, 6), (0, -18.6, 24), (-18, -18.6, 24)], '#1E88E5', stroke=None)
+
+
+@icone(SALLE, 'unite-centrale', 'Unité centrale (PC)', mag=1.3)
+def _(s):
+    s.box(-9, -18, 0, 18, 36, 38, '#2B2F33', top='#3A3F45')
+    fy(s, -7, 7, 30, 34, 18, '#16181B')
+    s.ell('y', (0, 18.05, 24), 2, '#1E88E5', stroke='#0D47A1', n=16)
+    fx(s, -16, 16, 3, 35, 9, '#5C6670')
+    for k in range(5):
+        s.seg((9.05, -12 + k * 5, 8), (9.05, -12 + k * 5, 30), '#3A3F45', w=1.6)
+
+
+@icone(SALLE, 'clavier-souris', 'Clavier et souris', mag=1.3)
+def _(s):
+    s.box(-28, -9, 0, 44, 18, 2.4, '#2B2F33', top='#3A3F45')
+    for r in range(4):
+        for i in range(14):
+            fz(s, -26.5 + i * 3, -24.2 + i * 3, -7.5 + r * 3.8, -5 + r * 3.8, 2.45, '#1A1D20', stroke=None)
+    s.stadium(24, 0, 0, 5, 3.4, 3, '#2B2F33', top='#3A3F45')
+
+
+@icone(SALLE, 'videoprojecteur', 'Vidéoprojecteur', mag=1.25)
+def _(s):
+    s.box(-18, -14, 0, 36, 28, 10, '#ECEFF1')
+    s.cyl('y', (-8, 14, 5), 4.4, 2, '#2B2B2B', capcol='#1A1A1A')
+    s.ell('y', (-8, 16.05, 5), 2.6, '#4FC3F7', stroke=None)
+    for k in range(5):
+        s.seg((4 + k * 2.4, 14.05, 2.5), (4 + k * 2.4, 14.05, 7.5), '#B0B6BC', w=1)
+    s.cone('y', (-8, 16, 5), 2.6, 16, 30, '#FFF9C4', cap=False, stroke=None) if False else None
+
+
+@icone(SALLE, 'disque-dur', 'Disque dur', mag=1.4)
+def _(s):
+    s.box(-11, -15, 0, 22, 30, 4, '#B0B6BC', top='#C9CED4')
+    s.ell('z', (0, -3, 4), 8.5, '#D9DEE3')
+    s.ell('z', (0, -3, 4.02), 1.6, '#9AA3AD')
+    s.poly([(6, 9, 4.05), (8, 10, 4.05), (1, -2, 4.05), (-.4, -3, 4.05)], '#7F8790')
+    for i in range(4):
+        screw_head(s, -9 + (i % 2) * 18, -13 + (i // 2) * 26, 4, 1)
+    fy(s, -9, 9, .8, 3, 15, '#1A1A1A')
+
+
+@icone(SALLE, 'ssd', 'Disque SSD', mag=1.5)
+def _(s):
+    s.box(-10, -14, 0, 20, 28, 3, '#2B2F33', top='#3A3F45')
+    fz(s, -8, 8, -10, 6, 3.02, '#D32F2F')
+    s.text('z', (0, -2, 3.03), 'SSD', 4, '#FFFFFF')
+    s.text('z', (0, 3, 3.03), '2 To', 2.6, '#FFCDD2')
+    fy(s, -8, 6, .6, 2.4, 14, GOLD, stroke=None)
+
+
+@icone(SALLE, 'ssd-nvme', 'SSD NVMe M.2', mag=1.6)
+def _(s):
+    board(s, -20, -5, 0, 40, 10, '#1E1E1E', t=1, holes=False)
+    for x in (-14, -4, 6):
+        s.box(x, -3.5, 1, 7, 7, 1.2, '#2B2B2B')
+    for i in range(10):
+        fz(s, 20 - .1, 22, -4 + i * .8, -3.6 + i * .8, 1.0, GOLD, stroke=None) if False else None
+    fz(s, 20, 22, -4, 4, 1.01, GOLD)
+    s.ell('z', (-19, 0, 1), 1.2, '#E8EBEE', stroke=OUT, n=12)
+
+
+@icone(SALLE, 'cle-usb', 'Clé USB', mag=1.8)
+def _(s):
+    s.box(-3, -5, 0, 8, 10, 3, SILVER)
+    s.box(-15, -6, 0, 13, 12, 4, '#1E88E5')
+    s.ell('z', (-13, 0, 4), 1.2, '#0D47A1', stroke=None, n=10)
+
+
+@icone(SALLE, 'cartouche-lto', 'Cartouche de sauvegarde LTO', mag=1.4)
+def _(s):
+    s.box(-14, -14, 0, 28, 28, 8, '#1E88E5', top='#42A5F5')
+    fz(s, -10, 6, -10, 6, 8.02, '#ECEFF1')
+    s.text('z', (-2, -2, 8.03), 'LTO-9', 3.6, '#263238')
+    fy(s, 4, 12, 1.5, 6.5, 14, '#0D47A1')
+
+
+@icone(SALLE, 'plancher-technique', 'Plancher technique', mag=1.0)
+def _(s):
+    for x in (-30, 30):
+        for y in (-30, 30):
+            s.cyl('z', (x * .9, y * .9, 0), 1.2, 8, '#9AA3AD', n=12)
+    s.wire((-34, 4, 2), (-10, 4, 2), (10, -6, 2), (34, -6, 2), '#FDD835', 2.4)
+    s.wire((-34, 10, 2), (-6, 10, 2), (12, 2, 2), (34, 2, 2), '#1E88E5', 2.4)
+    for x0 in (-36, 0):
+        for y0 in (-36, 0):
+            if (x0, y0) == (0, 0):
+                continue
+            s.box(x0 + .5, y0 + .5, 8, 35, 35, 2.4, '#B0B6BC', top='#C9CED4')
+            if (x0, y0) == (0, -36):
+                for i in range(6):
+                    for j in range(6):
+                        s.ell('z', (x0 + 4 + i * 5.6, y0 + 4 + j * 5.6, 10.4), 1, '#7F8790', stroke=None, n=8)
+
+
+@icone(SALLE, 'chemin-de-cables', 'Chemin de câbles', mag=.95)
+def _(s):
+    for x in (-30, 30):
+        s.seg((x, 0, 30), (x, 0, 50), '#9AA3AD', w=1.6, outline=True)
+    cols = ['#1E88E5', '#FDD835', '#43A047', '#E53935', '#1E88E5', '#FB8C00']
+    s.box(-40, -10, 28, 80, 20, 2, '#B0B6BC', top='#C9CED4')
+    for i, c in enumerate(cols):
+        s.cyl('x', (-40, -8 + i * 2.8, 31.4 + (i % 2) * 1.6), 1.4, 80, c, n=12, capcol=dark(c, .2))
+    s.box(-40, 9, 28, 80, 1.2, 8, '#B0B6BC')
+    for x in range(-36, 40, 6):
+        fy(s, x, x + 3, 30, 34, 10.2, '#8A939C', stroke=None)
+
+
+@icone(SALLE, 'onduleur-baie', 'Onduleur en baie', mag=1.0)
+def _(s):
+    s.box(-34, -20, 0, 68, 40, 12, '#2B2F33', top='#3A3F45')
+    fy(s, -30, -12, 3, 9, 20, '#5FA8D3')
+    s.text('y', (-21, 20.05, 6), '100 %', 3.2, '#0D2A3D')
+    leds_y(s, [-8, -5, -2], 20, 6, ['#43A047', '#43A047', '#FFB300'])
+    for k in range(10):
+        xv = 4 + k * 2.6
+        fy(s, xv, xv + 1.3, 2.5, 9.5, 20.02, '#16181B', stroke=None)
+
+
+@icone(SALLE, 'extincteur', 'Extincteur', mag=1.3)
+def _(s):
+    s.cyl('z', (0, 0, 0), 8, 34, '#D32F2F', capcol='#E53935')
+    s.dome((0, 0, 34), 8, '#D32F2F', squash=.5)
+    s.cyl('z', (0, 0, 37), 2.4, 4, '#2B2B2B')
+    s.box(-2, -1.5, 41, 10, 3, 2, '#2B2B2B')
+    s.wire((-2, 0, 40), (-10, 0, 40), (-12, 4, 24), (-10, 6, 12), '#1E1E1E', 2)
+    s.text('f', (5.6, 5.6, 18), 'CO2', 4.4, '#FFFFFF')
+
+
+# =============================================================================
+# Outils supplémentaires
+# =============================================================================
+DEVOPS = 'DevOps et MLOps'
+CYBER = 'Cybersécurité'
+
+
+def dbstack(s, col, n=3, r=16, h=8, gap=1.6, z0=0):
+    z = z0
+    for i in range(n):
+        s.cyl('z', (0, 0, z), r, h, col, capcol=light(col, .25))
+        z += h + gap
+    return z - gap
+
+
+def plate(s, x0, y0, dx, dy, col='#ECEFF1', h=2):
+    s.box(x0, y0, 0, dx, dy, h, col)
+    return h
+
+
+def gear_pts(cx, cz, ro, ri, n):
+    pts = []
+    w = math.pi / n
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        for da, r in ((-w * .55, ri), (-w * .3, ro), (w * .3, ro), (w * .55, ri)):
+            pts.append((cx + r * math.cos(a + da), cz + r * math.sin(a + da)))
+    return pts
+
+
+def arrow_flat(s, x, y, z, L, col, w=3.0):
+    pts = [(x, y - w / 2), (x + L - 4, y - w / 2), (x + L - 4, y - w), (x + L, y), (x + L - 4, y + w), (x + L - 4, y + w / 2),
+           (x, y + w / 2)]
+    s.prism(pts, z, 1.2, col)
+
+
+def stages(s, items, L=18, gap=7, h=12, d=18):
+    n = len(items)
+    total = n * L + (n - 1) * gap
+    x = -total / 2
+    plate(s, x - 4, -d / 2 - 4, total + 8, d + 8)
+    for i, (lab, col) in enumerate(items):
+        s.box(x, -d / 2, 2, L, d, h, col)
+        s.text('y', (x + L / 2, d / 2, 2 + h / 2), lab, 3.2, '#FFFFFF')
+        if i < n - 1:
+            arrow_flat(s, x + L + 1, 0, 2, gap - 2, '#455A64', w=2.4)
+        x += L + gap
+
+
+def padlock(s, cx, cy, z0, k=1.0, col='#FBC02D', t=4):
+    r = 6 * k
+    s.polyline([(cx + r * math.cos(math.radians(a)), cy + t / 2, z0 + 14 * k + r * math.sin(math.radians(a)))
+                for a in range(0, 181, 10)] + [(cx - r, cy + t / 2, z0 + 12 * k)], '#9AA3AD', w=2.6 * k, outline=True)
+    s.seg((cx + r, cy + t / 2, z0 + 14 * k), (cx + r, cy + t / 2, z0 + 12 * k), '#9AA3AD', w=2.6 * k, outline=True)
+    slab_y(s, rrect(cx - 10 * k, z0, cx + 10 * k, z0 + 14 * k, 2 * k), cy, t, col)
+    s.ell('y', (cx, cy + t + .05, z0 + 8 * k), 1.8 * k, '#3E2723', stroke=None, n=14)
+    fy(s, cx - .7 * k, cx + .7 * k, z0 + 3.5 * k, z0 + 8 * k, cy + t + .05, '#3E2723', stroke=None)
+
+
+def screen_curve(s, x0, x1, z0, z1, y, f, col, w=1.1, n=30):
+    s.polyline([(x0 + (x1 - x0) * i / n, y, z0 + (z1 - z0) * f(i / n)) for i in range(n + 1)], col, w=w)
+
+
+# =============================================================================
+# IA, ML ET DEEP LEARNING
+# =============================================================================
+
+@icone(IA, 'carte-graphique', 'Carte graphique (GPU)', mag=1.0)
+def _(s):
+    s.box(-38, -16, 0, 3, 32, 16, SILVER)
+    s.box(-35, -14, 0, 72, 28, 3, '#1E1E1E')
+    fy(s, -20, 10, .2, 1.8, 14.02, GOLD, stroke=None)
+    s.box(-35, -14, 3, 72, 28, 10, '#2B2F33', top='#3A3F45')
+    for cx in (-18, 2, 22):
+        s.ell('z', (cx, 0, 13), 10, '#141414')
+        for k in range(7):
+            t = math.radians(k * 360 / 7)
+            pts = [(cx + 3 * math.cos(t), 3 * math.sin(t), 13.05), (cx + 9 * math.cos(t + .25), 9 * math.sin(t + .25), 13.05),
+                   (cx + 9 * math.cos(t + .75), 9 * math.sin(t + .75), 13.05), (cx + 3 * math.cos(t + .5), 3 * math.sin(t + .5), 13.05)]
+            s.poly(pts, '#3A3F45', sw=.4)
+        s.ell('z', (cx, 0, 13.1), 3, '#76B900', stroke=OUT)
+    s.text('y', (20, 14, 8), 'GPU', 4, '#76B900')
+
+
+@icone(IA, 'serveur-gpu', 'Serveur GPU (entraînement)', mag=.95)
+def _(s):
+    s.box(-36, -24, 0, 72, 48, 22, '#1E2226', top='#2B3036')
+    for k in range(24):
+        x = -33 + k * 2.6
+        s.seg((x, 24.05, 3), (x, 24.05, 19), '#33393F', w=1.2)
+    for i in range(8):
+        fy(s, -33 + i * 8.2, -27 + i * 8.2, 13, 19, 24.06, '#76B900', stroke=OUT, sw=.5)
+    s.text('z', (0, 0, 22), 'GPU × 8', 7, '#76B900')
+
+
+@icone(IA, 'puce-ia', 'Puce accélératrice IA (NPU / TPU)', mag=1.2)
+def _(s):
+    s.box(-22, -22, 0, 44, 44, 2, '#2E7D4F', top='#3C9A63')
+    for x, y in ((-18, -18), (12, -18), (-18, 12), (12, 12)):
+        s.box(x, y, 2, 6, 6, 3, '#1A1A1A')
+    s.box(-11, -11, 2, 22, 22, 3, '#B0B6BC', top='#D5DAE0')
+    s.text('z', (0, 0, 5), 'NPU', 6, '#455A64')
+
+
+@icone(IA, 'carte-edge-ia', 'Carte IA embarquée (edge)', mag=1.2)
+def _(s):
+    z = board(s, -24, -18, 0, 48, 36, '#1E1E1E')
+    for i in range(3):
+        fy(s, -20 + i * 8, -14 + i * 8, z, z + 4, 18, '#141414')
+    heatsink(s, -14, -14, z, 26, 26, 10, fins=8, col='#2B2F33')
+    s.ell('z', (-1, -1, z + 10.1), 9, '#141414')
+    s.ell('z', (-1, -1, z + 10.2), 3, '#76B900')
+    usb_c(s, 22, 6, z)
+
+
+@icone(IA, 'cluster-gpu', 'Cluster de calcul GPU', mag=.62)
+def _(s):
+    s.cast = .45
+    for x0 in (-50, -16, 18):
+        _rack(s, x0=x0, w=32, accent='#76B900')
+
+
+@icone(IA, 'reseau-neurones', 'Réseau de neurones', mag=1.0)
+def _(s):
+    plate(s, -38, -12, 76, 24)
+    layers = [(-27, 3, '#42A5F5'), (-9, 5, '#AB47BC'), (9, 5, '#AB47BC'), (27, 2, '#66BB6A')]
+    pos = [[(x, 0, 26 + (i - (n - 1) / 2) * 9) for i in range(n)] for x, n, _c in layers]
+    for a, b in zip(pos, pos[1:]):
+        for p in a:
+            for q in b:
+                s.seg(p, q, '#90A4AE', w=.5)
+    for (x, n, c), col in zip(layers, pos):
+        for p in col:
+            s.sphere(p, 3.4, c)
+
+
+@icone(IA, 'reseau-convolutif', 'Réseau convolutif (CNN)', mag=1.0)
+def _(s):
+    plate(s, -40, -18, 80, 36)
+    sl = [(-36, 2, 30, '#BBDEFB'), (-26, 3, 24, '#90CAF9'), (-15, 4, 18, '#64B5F6'), (-3, 5, 13, '#42A5F5'),
+          (10, 6, 9, '#1E88E5')]
+    for x, d, w, c in sl:
+        s.box(x, -w / 2, 22 - w / 2, d, w, w, c)
+    for i in range(4):
+        s.sphere((30, 0, 12 + i * 7), 2.6, '#66BB6A')
+
+
+@icone(IA, 'bloc-transformer', 'Bloc Transformer', mag=1.0)
+def _(s):
+    blocks = [('Embedding', '#90A4AE'), ('Attention', '#FB8C00'), ('Norm', '#FDD835'), ('Feed-forward', '#42A5F5'),
+              ('Norm', '#FDD835'), ('Softmax', '#66BB6A')]
+    for i, (lab, c) in enumerate(blocks):
+        z = i * 9
+        s.box(-22, -12, z, 44, 24, 7.6, c)
+        s.text('y', (0, 12, z + 3.8), lab, 3.8, '#263238')
+
+
+@icone(IA, 'modele-langage', 'Modèle de langage (LLM)', mag=1.05)
+def _(s):
+    s.box(-14, -10, 0, 28, 20, 52, '#311B92', top='#4527A0')
+    s.text('y', (0, 10, 42), 'LLM', 8, '#E1BEE7')
+    cols = ['#7C4DFF', '#B388FF', '#651FFF', '#D1C4E9']
+    for r in range(6):
+        for i in range(4):
+            if (r * 3 + i) % 5 == 4:
+                continue
+            fy(s, -11 + i * 5.6, -6.6 + i * 5.6, 6 + r * 5, 9.4 + r * 5, 10.03, cols[(r + i) % 4], stroke=None)
+
+
+@icone(IA, 'modele-ia', 'Modèle entraîné', mag=1.15)
+def _(s):
+    s.box(-16, -16, 0, 32, 32, 30, '#6A1B9A', top='#8E24AA')
+    pts = [(-9, -9), (9, -9), (0, 0), (-9, 9), (9, 9)]
+    for p in pts:
+        if p != (0, 0):
+            s.seg((p[0], p[1], 30), (0, 0, 30), '#E1BEE7', w=1)
+    s.seg((-9, -9, 30), (9, -9, 30), '#E1BEE7', w=.8)
+    s.seg((-9, 9, 30), (9, 9, 30), '#E1BEE7', w=.8)
+    for x, y in pts:
+        s.ell('z', (x, y, 30), 2.2, '#F3E5F5', stroke=OUT, n=14)
+    s.text('y', (0, 16, 14), 'model', 5, '#F3E5F5')
+
+
+@icone(IA, 'jeu-de-donnees', 'Jeu de données', mag=1.1)
+def _(s):
+    for i in range(3):
+        s.box(-22 + i * 2, -16 - i * 2, i * 4, 40, 32, 3, '#ECEFF1')
+    z = 11
+    fz(s, -18, 22, -20, -14, z + .02, '#1E88E5', stroke=None)
+    for k in range(1, 7):
+        s.seg((-18, -20 + k * 5.4, z + .03), (22, -20 + k * 5.4, z + .03), '#B0BEC5', w=.5)
+    for x in (-8, 4, 14):
+        s.seg((x, -20, z + .03), (x, 12, z + .03), '#B0BEC5', w=.5)
+
+
+@icone(IA, 'image-annotee', 'Image annotée (labellisation)', mag=1.1)
+def _(s):
+    s.box(-24, -18, 0, 48, 36, 2, '#FFFFFF')
+    fz(s, -21, 21, -15, 15, 2.02, '#B3E5FC', stroke=None)
+    s.poly([(-21, 15, 2.04), (-8, -6, 2.04), (4, 15, 2.04)], '#78909C', stroke=None)
+    s.poly([(-4, 15, 2.04), (8, 0, 2.04), (21, 15, 2.04)], '#90A4AE', stroke=None)
+    s.ell('z', (12, -9, 2.05), 3, '#FFEE58', stroke=None)
+    s.polyline([(-14, -10, 2.1), (2, -10, 2.1), (2, 12, 2.1), (-14, 12, 2.1), (-14, -10, 2.1)], '#E53935', w=1.4)
+    fz(s, -14, -4, -14, -10, 2.12, '#E53935', stroke=None)
+    s.text('z', (-9, -12, 2.13), 'auto', 2.4, '#FFFFFF')
+
+
+@icone(IA, 'base-vectorielle', 'Base de données vectorielle', mag=1.15)
+def _(s):
+    z = dbstack(s, '#5E35B1')
+    for a in range(0, 360, 45):
+        r = math.radians(a + 20)
+        tip = (11 * math.cos(r), 11 * math.sin(r), z + .1)
+        s.seg((0, 0, z + .1), tip, '#E1BEE7', w=.9)
+        s.ell('z', tip, 1.2, '#FFFFFF', stroke=None, n=10)
+
+
+@icone(IA, 'courbe-apprentissage', "Courbe d'apprentissage", mag=1.1)
+def _(s):
+    x0, x1, z0, z1, y = monitor(s, 0, 0, 50, 32)
+    for k in range(1, 4):
+        s.seg((x0, y, z0 + k * (z1 - z0) / 4), (x1, y, z0 + k * (z1 - z0) / 4), '#1C3550', w=.4)
+    screen_curve(s, x0 + 2, x1 - 2, z0 + 2, z1 - 2, y, lambda t: .1 + .85 * math.exp(-4 * t), '#4FC3F7', w=1.3)
+    screen_curve(s, x0 + 2, x1 - 2, z0 + 2, z1 - 2, y, lambda t: .2 + .75 * math.exp(-3 * t) + .08 * t, '#FFB74D', w=1.1)
+
+
+@icone(IA, 'arbre-decision', 'Arbre de décision', mag=1.05)
+def _(s):
+    plate(s, -34, -10, 68, 20)
+    root = (0, 0, 40)
+    mid = [(-14, 0, 26), (14, 0, 26)]
+    leaves = [(-24, 0, 10), (-6, 0, 10), (6, 0, 10), (24, 0, 10)]
+    for m in mid:
+        s.seg(root, m, '#607D8B', w=1)
+    for i, l in enumerate(leaves):
+        s.seg(mid[i // 2], l, '#607D8B', w=1)
+    s.cbox(0, 0, 37, 10, 8, 6, '#1E88E5')
+    for m in mid:
+        s.cbox(m[0], 0, m[2] - 3, 9, 7, 6, '#FB8C00')
+    for i, l in enumerate(leaves):
+        s.cbox(l[0], 0, l[2] - 3, 7, 6, 5, '#43A047' if i % 3 == 0 else '#E53935')
+
+
+@icone(IA, 'clustering', 'Clustering (nuage de points)', mag=1.05)
+def _(s):
+    plate(s, -30, -30, 60, 60, '#FAFAFA')
+    groups = [((-14, -12), '#1E88E5'), ((13, -10), '#E53935'), ((0, 14), '#43A047')]
+    offs = [(0, 0), (4, 2), (-3, 4), (2, -4), (-5, -2), (5, -3), (-2, -6), (6, 5), (-6, 3), (1, 6)]
+    for (cx, cy), c in groups:
+        s.ell('z', (cx, cy, 2), 10, light(c, .75), stroke=c, sw=.5)
+        for dx, dy in offs:
+            s.ell('z', (cx + dx, cy + dy, 2.05), 1.3, c, stroke=None, n=10)
+
+
+@icone(IA, 'graphique-barres', 'Graphique en barres', mag=1.1)
+def _(s):
+    plate(s, -32, -10, 64, 20, '#FAFAFA')
+    hs = [12, 20, 16, 30, 24, 38]
+    for i, h in enumerate(hs):
+        c = mix('#90CAF9', '#1565C0', i / 5)
+        s.cbox(-25 + i * 10, 0, 2, 7, 7, h, c)
+
+
+@icone(IA, 'lac-de-donnees', 'Lac de données (data lake)', mag=1.0)
+def _(s):
+    s.ell('z', (0, 0, 0), 34, '#81D4FA')
+    s.ell('z', (0, 0, .05), 26, '#4FC3F7', stroke=None)
+    for (x, y), c in (((-12, -8), '#1E88E5'), ((10, -10), '#5E35B1'), ((-2, 10), '#43A047')):
+        s.cyl('z', (x, y, 0), 6, 12, c, capcol=light(c, .25))
+
+
+@icone(IA, 'agent-ia', 'Agent IA (robot)', mag=1.15)
+def _(s):
+    s.box(-11, -8, 0, 22, 16, 18, '#ECEFF1')
+    s.box(11, -3, 6, 3, 6, 10, '#CFD8DC')
+    s.cyl('z', (0, 0, 18), 3, 3, '#B0BEC5')
+    s.box(-10, -8, 21, 20, 16, 15, '#ECEFF1')
+    fy(s, -8, 8, 24, 33, 8, '#263238')
+    for x in (-4, 4):
+        s.ell('y', (x, 8.05, 28.5), 1.6, '#4FC3F7', stroke=None, n=12)
+    s.seg((0, 0, 36), (0, 0, 42), '#90A4AE', w=1.2, outline=True)
+    s.sphere((0, 0, 43), 2, '#E53935')
+    s.ell('y', (0, 8.05, 10), 3, '#4FC3F7', stroke=OUT)
+
+
+@icone(IA, 'assistant-conversationnel', 'Assistant conversationnel (chatbot)', mag=1.15)
+def _(s):
+    slab_y(s, [(-12, 10), (-2, 10), (-16, 2)], -3, 6, '#1E88E5')
+    slab_y(s, rrect(-20, 10, 20, 38, 7), -3, 6, '#1E88E5')
+    for x in (-9, 0, 9):
+        s.ell('y', (x, 3.05, 24), 2.4, '#FFFFFF', stroke=None, n=14)
+
+
+@icone(IA, 'graphe-connaissances', 'Graphe de connaissances', mag=1.05)
+def _(s):
+    plate(s, -32, -32, 64, 64, '#FAFAFA')
+    nodes = [(-18, -16, 20, '#1E88E5', 4), (10, -18, 30, '#E53935', 3.4), (0, 0, 14, '#8E24AA', 5), (18, 8, 24, '#43A047', 3.6),
+             (-14, 16, 28, '#FB8C00', 3.4), (6, 20, 10, '#00897B', 3)]
+    edges = [(0, 2), (1, 2), (2, 3), (2, 4), (3, 5), (4, 5), (0, 4), (1, 3)]
+    for a, b in edges:
+        s.seg(nodes[a][:3], nodes[b][:3], '#78909C', w=.8)
+    for x, y, z, c, r in sorted(nodes, key=lambda n: n[0] + n[1]):
+        s.seg((x, y, 2), (x, y, z - r), '#CFD8DC', w=.4, dash='1 1')
+        s.sphere((x, y, z), r, c)
+
+
+@icone(IA, 'vision-ordinateur', 'Vision par ordinateur', mag=1.1)
+def _(s):
+    x0, x1, z0, z1, y = monitor(s, 0, 0, 50, 32, scr='#37474F')
+    fy(s, x0, x1, z0, z0 + 6, y, '#455A64', stroke=None)
+    for px, c, lab in ((-12, '#69F0AE', 'personne'), (8, '#FFD740', 'voiture')):
+        if lab == 'personne':
+            s.ell('y', (px, y + .02, z0 + 17), 2, '#CFD8DC', stroke=None, n=12)
+            fy(s, px - 2.4, px + 2.4, z0 + 5, z0 + 14.6, y + .02, '#CFD8DC', stroke=None)
+            box = (px - 5, px + 5, z0 + 4, z0 + 21)
+        else:
+            fy(s, px - 8, px + 10, z0 + 5, z0 + 10, y + .02, '#90A4AE', stroke=None)
+            fy(s, px - 4, px + 6, z0 + 10, z0 + 13, y + .02, '#90A4AE', stroke=None)
+            box = (px - 10, px + 12, z0 + 3.5, z0 + 15)
+        a, b, c0, c1 = box
+        s.polyline([(a, y + .05, c0), (b, y + .05, c0), (b, y + .05, c1), (a, y + .05, c1), (a, y + .05, c0)], c, w=1.1)
+        s.text('y', (a + 1, y + .06, c1 + 1.6), lab, 2.4, c, anchor='start')
+
+
+# =============================================================================
+# LOGICIEL ET ARCHITECTURE
+# =============================================================================
+
+@icone(LOGICIEL, 'base-de-donnees', 'Base de données relationnelle', mag=1.2)
+def _(s):
+    z = dbstack(s, '#1E88E5')
+    s.text('z', (0, 0, z), 'SQL', 6, '#FFFFFF')
+
+
+@icone(LOGICIEL, 'base-nosql', 'Base de données NoSQL', mag=1.2)
+def _(s):
+    z = dbstack(s, '#43A047')
+    s.text('z', (0, 0, z), '{ }', 7, '#FFFFFF')
+
+
+@icone(LOGICIEL, 'entrepot-donnees', 'Entrepôt de données', mag=1.0)
+def _(s):
+    z = dbstack(s, '#5E35B1', n=4, r=22, h=7)
+    s.text('z', (0, 0, z), 'DWH', 7, '#FFFFFF')
+
+
+@icone(LOGICIEL, 'cache-memoire', 'Cache en mémoire', mag=1.25)
+def _(s):
+    z = dbstack(s, '#E53935', n=2, r=15)
+    s.prism([(2, -9), (-5, 1), (0, 1), (-3, 9), (5, -1), (0, -1)], z, 1, '#FFEB3B')
+
+
+@icone(LOGICIEL, 'serveur-web', 'Serveur web / applicatif', mag=1.2)
+def _(s):
+    s.box(-12, -14, 0, 24, 28, 36, '#37474F', top='#455A64')
+    for i in range(3):
+        fy(s, -9, 9, 4 + i * 6, 8.6 + i * 6, 14, '#263238')
+        leds_y(s, [6], 14, 6.3 + i * 6, ['#43A047'])
+    s.text('y', (0, 14, 29), 'WWW', 5, '#B0BEC5')
+    s.text('z', (0, 0, 36), 'HTTP', 4.4, '#90A4AE')
+
+
+@icone(LOGICIEL, 'passerelle-api', 'Passerelle API', mag=1.2)
+def _(s):
+    s.prism([(p[0], p[1]) for p in ngon(0, 0, 20, 6, 30)], 0, 10, '#00897B', top='#26A69A')
+    s.text('z', (0, 0, 10), 'API', 8, '#FFFFFF')
+
+
+@icone(LOGICIEL, 'microservices', 'Microservices', mag=1.05)
+def _(s):
+    plate(s, -32, -32, 64, 64, '#FAFAFA')
+    pos = [(-14, -14, '#1E88E5'), (14, -12, '#43A047'), (-12, 14, '#FB8C00'), (14, 14, '#8E24AA')]
+    for i, (x, y, _c) in enumerate(pos):
+        for x2, y2, _c2 in pos[i + 1:]:
+            s.seg((x, y, 2.1), (x2, y2, 2.1), '#90A4AE', w=1, dash='2 1.4')
+    for x, y, c in sorted(pos, key=lambda p: p[0] + p[1]):
+        s.prism([(px, py) for px, py in ngon(x, y, 8, 6, 30)], 2, 8, c)
+
+
+@icone(LOGICIEL, 'fonction-serverless', 'Fonction serverless', mag=1.25)
+def _(s):
+    s.box(-14, -14, 0, 28, 28, 28, '#FB8C00', top='#FFA726')
+    s.text('y', (0, 14, 14), 'λ', 20, '#FFFFFF')
+    s.text('z', (0, 0, 28), 'λ', 16, '#FFFFFF')
+
+
+@icone(LOGICIEL, 'file-messages', 'File de messages', mag=1.0)
+def _(s):
+    cols = ['#1E88E5', '#43A047', '#FB8C00', '#8E24AA', '#E53935']
+    s.cbox(-38, 0, 0, 8, 22, 22, '#455A64')
+    for i, c in enumerate(cols):
+        s.cbox(-26 + i * 11, 0, 5, 8, 10, 10, c)
+    s.cyl('x', (-34, 0, 11), 11, 66, '#B3E5FC', capcol='#E1F5FE', opacity=.35)
+    s.cbox(38, 0, 0, 8, 22, 22, '#455A64')
+
+
+@icone(LOGICIEL, 'bus-evenements', "Bus d'événements (streaming)", mag=1.0)
+def _(s):
+    for x, c in ((-22, '#1E88E5'), (0, '#43A047'), (22, '#FB8C00')):
+        s.seg((x, -10, 10), (x, -10, 26), '#78909C', w=1.2, outline=True)
+        s.cbox(x, -10, 26, 10, 10, 8, c)
+    s.cyl('x', (-40, 0, 8), 7, 80, '#5E35B1', capcol='#7E57C2')
+    for x in range(-34, 40, 8):
+        s.patch((x, 0), 7, 4, 12, 0, 1, '#FFFFFF') if False else None
+        s.prism([(x, 4), (x + 3, 7.1), (x, 7.1)], 7.9, .2, '#D1C4E9') if False else None
+    for x, c in ((-14, '#E53935'), (14, '#00897B')):
+        s.seg((x, 6, 6), (x, 18, 2), '#78909C', w=1.2, outline=True)
+        s.cbox(x, 20, 0, 10, 8, 8, c)
+
+
+@icone(LOGICIEL, 'application-web', 'Application web (navigateur)', mag=1.05)
+def _(s):
+    slab_y(s, rrect(-28, 0, 28, 38, 2), -2, 3, '#ECEFF1')
+    y = 1.05
+    fy(s, -26, 26, 32, 36, y, '#CFD8DC', stroke=None)
+    for i, c in enumerate(('#E53935', '#FDD835', '#43A047')):
+        s.ell('y', (-23.5 + i * 3, y + .02, 34), .9, c, stroke=None, n=10)
+    fy(s, -12, 22, 32.8, 35.2, y + .02, '#FFFFFF', stroke=None)
+    fy(s, -26, 26, 26, 31, y, '#1E88E5', stroke=None)
+    fy(s, -24, -4, 6, 23, y, '#90CAF9', stroke=None)
+    lines_y(s, -1, 24, 21, 5, y + .02, cols=('#90A4AE',), gap=3.4, w=1.3)
+
+
+@icone(LOGICIEL, 'application-mobile', 'Application mobile', mag=1.2)
+def _(s):
+    slab_y(s, rrect(-12, 0, 12, 44, 3), -2, 3, '#263238')
+    y = 1.05
+    fy(s, -10.4, 10.4, 3, 41, y, '#ECEFF1', stroke=None)
+    fy(s, -10.4, 10.4, 35, 41, y, '#1E88E5', stroke=None)
+    cols = ['#E53935', '#43A047', '#FB8C00', '#8E24AA', '#00897B', '#FDD835', '#1E88E5', '#6D4C41', '#EC407A']
+    for r in range(3):
+        for c in range(3):
+            x = -8 + c * 6.2
+            z = 26 - r * 7.5
+            fy(s, x, x + 4.4, z, z + 4.4, y + .02, cols[r * 3 + c], stroke=None)
+    fy(s, -3, 3, 1.2, 2, y, '#90A4AE', stroke=None)
+
+
+@icone(LOGICIEL, 'code-source', 'Code source', mag=1.2)
+def _(s):
+    x0, x1, z0, z1, y = doc_y(s, 0, 0, 30, 40, col='#263238')
+    cols = ('#4FC3F7', '#FFB74D', '#81C784', '#E57373', '#BA68C8')
+    lines_y(s, x0 + 3, x1 - 3, z1 - 8, 9, y, cols=cols, gap=3.6, w=1.4, indent=(0, 3, 6, 6, 3, 0, 3, 6, 0))
+    s.text('y', (x1 - 7, y, z0 + 4), '</>', 4, '#FFFFFF')
+
+
+@icone(LOGICIEL, 'fichier-configuration', 'Fichier de configuration', mag=1.2)
+def _(s):
+    x0, x1, z0, z1, y = doc_y(s, 0, 0, 30, 40)
+    s.text('y', (0, y, z1 - 12), '{ }', 12, '#FB8C00')
+    lines_y(s, x0 + 4, x1 - 4, z1 - 22, 4, y, cols=('#90A4AE',), gap=4, w=1.4, indent=(0, 3, 3, 0))
+
+
+@icone(LOGICIEL, 'journal-logs', "Journaux d'événements (logs)", mag=1.15)
+def _(s):
+    for i, (dx, dy) in enumerate(((-6, -6), (0, 0), (6, 6))):
+        x0, x1, z0, z1, y = doc_y(s, dx, dy, 26, 36, col='#FFFFFF' if i == 2 else '#ECEFF1')
+    for i in range(7):
+        c = '#E53935' if i == 3 else ('#FB8C00' if i == 5 else '#78909C')
+        s.text('y', (x0 + 2, y, z1 - 8 - i * 3.8), 'INFO' if c == '#78909C' else ('ERR' if i == 3 else 'WARN'), 2.4, c,
+               anchor='start')
+        s.seg((x0 + 9, y, z1 - 8 - i * 3.8), (x1 - 3 - (i * 5 % 7), y, z1 - 8 - i * 3.8), '#B0BEC5', w=1.1, cap='butt')
+
+
+@icone(LOGICIEL, 'stockage-objet', 'Stockage objet (bucket)', mag=1.25)
+def _(s):
+    s.cone('z', (0, 0, 0), 11, 16, 24, '#F57C00', cap=False)
+    s.ell('z', (0, 0, 24), 16, '#E65100')
+    s.ell('z', (0, 0, 24.02), 13.5, '#3E2723', stroke=None)
+    for z in (7, 15):
+        r = 11 + 5 * z / 24
+        s.patch((0, 0), r + .05, z, z + 1.6, -45, 135, '#FFB74D')
+
+
+@icone(LOGICIEL, 'groupe-utilisateurs', "Groupe d'utilisateurs", mag=1.8)
+def _(s):
+    person(s, -9, -9, '#90A4AE', k=.85)
+    person(s, 9, -9, '#90A4AE', k=.85)
+    person(s, 0, 6, '#1E88E5', k=.95)
+
+
+@icone(LOGICIEL, 'administrateur', 'Administrateur', mag=1.9)
+def _(s):
+    person(s, 0, 0, '#6A1B9A')
+    slab_y(s, gear_pts(12, 20, 6, 4.4, 8), 2, 2, '#FDD835')
+    s.ell('y', (12, 4.05, 20), 1.8, '#6A1B9A', stroke=None)
+
+
+@icone(LOGICIEL, 'developpeur', 'Développeur', mag=1.45)
+def _(s):
+    person(s, 0, -10, '#00897B')
+    s.box(-18, 0, 0, 36, 16, 14, '#C8A27A', top='#D9B48C')
+    s.box(-10, 3, 14, 20, 12, 1.2, '#B0B6BC')
+    s.poly([(-10, 3, 15.2), (10, 3, 15.2), (10, 1, 28), (-10, 1, 28)], '#B0B6BC')
+    s.poly([(-9, 2.8, 16.5), (9, 2.8, 16.5), (9, 1.2, 27), (-9, 1.2, 27)], '#263238')
+    for i, c in enumerate(('#4FC3F7', '#FFB74D', '#81C784', '#4FC3F7')):
+        za = 25 - i * 2.4
+        ya = 1.2 + (27 - za) / 10.5 * 1.6
+        s.seg((-7 + (i % 2) * 2, ya, za), (2 + i, ya, za), c, w=.9, cap='butt')
+
+
+# =============================================================================
+# DEVOPS ET MLOPS
+# =============================================================================
+
+@icone(DEVOPS, 'pipeline-ci-cd', 'Pipeline CI/CD', mag=.95)
+def _(s):
+    stages(s, [('Build', '#1E88E5'), ('Test', '#FB8C00'), ('Deploy', '#43A047')])
+
+
+@icone(DEVOPS, 'pipeline-ml', "Pipeline d'apprentissage (ML)", mag=.95)
+def _(s):
+    stages(s, [('Données', '#00897B'), ('Entraîn.', '#8E24AA'), ('Modèle', '#3949AB')])
+
+
+@icone(DEVOPS, 'depot-git', 'Dépôt de code (branches)', mag=1.05)
+def _(s):
+    plate(s, -34, -18, 68, 36, '#FAFAFA')
+    main = [(-26, 6), (-13, 6), (0, 6), (13, 6), (26, 6)]
+    br = [(-13, 6), (-4, -8), (8, -8), (20, 6)]
+    for a, b in zip(main, main[1:]):
+        s.seg((a[0], a[1], 6), (b[0], b[1], 6), '#1E88E5', w=1.8)
+    for a, b in zip(br, br[1:]):
+        s.seg((a[0], a[1], 6), (b[0], b[1], 6), '#FB8C00', w=1.8)
+    for x, y in [(-4, -8), (8, -8)]:
+        s.seg((x, y, 2), (x, y, 6), '#CFD8DC', w=.6)
+        s.sphere((x, y, 6), 2.8, '#FB8C00')
+    for x, y in main:
+        s.seg((x, y, 2), (x, y, 6), '#CFD8DC', w=.6)
+        s.sphere((x, y, 6), 2.8, '#1E88E5')
+
+
+@icone(DEVOPS, 'artefact', 'Artefact / paquet versionné', mag=1.25)
+def _(s):
+    s.box(-15, -15, 0, 30, 30, 22, '#C8A27A', top='#D9B48C')
+    fz(s, -3, 3, -15, 15, 22.02, '#A1887F', stroke=None)
+    fy(s, -3, 3, 0, 22, 15.02, '#A1887F', stroke=None)
+    fy(s, 5, 13, 10, 18, 15.03, '#FFFFFF')
+    s.text('y', (9, 15.05, 14), 'v1.4.2', 2.2, '#263238')
+
+
+@icone(DEVOPS, 'conteneur', 'Conteneur', mag=1.05)
+def _(s):
+    s.box(-30, -12, 0, 60, 24, 24, '#1E88E5', top='#42A5F5')
+    for x in range(-27, 30, 4):
+        s.seg((x, 12.05, 2), (x, 12.05, 22), '#1565C0', w=1.1)
+    for y in range(-9, 12, 4):
+        s.seg((30.05, y, 2), (30.05, y, 22), '#0D47A1', w=1.1)
+    for y in (-2, 2):
+        s.seg((30.1, y, 6), (30.1, y, 18), '#B0BEC5', w=1.2, outline=True)
+
+
+@icone(DEVOPS, 'orchestrateur-conteneurs', 'Orchestrateur de conteneurs (cluster)', mag=.95)
+def _(s):
+    slab = plate(s, -36, -30, 72, 60, '#ECEFF1', h=3)
+    cols = ['#1E88E5', '#43A047', '#FB8C00', '#8E24AA', '#00897B', '#E53935']
+    k = 0
+    for y in (-20, 4):
+        for x in (-30, -8, 14):
+            c = cols[k % len(cols)]
+            s.box(x, y, slab, 18, 12, 10, c)
+            for xx in range(int(x) + 2, int(x) + 18, 3):
+                s.seg((xx, y + 12.05, slab + 1), (xx, y + 12.05, slab + 9), dark(c, .25), w=.8)
+            k += 1
+
+
+@icone(DEVOPS, 'registre-images', "Registre d'images", mag=1.0)
+def _(s):
+    for x in (-28, 28):
+        for y in (-12, 12):
+            s.seg((x, y, 0), (x, y, 40), '#78909C', w=1.8, outline=True)
+    for z, cols in ((2, ('#1E88E5', '#43A047', '#FB8C00')), (22, ('#8E24AA', '#00897B', '#E53935'))):
+        s.box(-30, -14, z - 2, 60, 28, 2, '#B0BEC5')
+        for i, c in enumerate(cols):
+            s.box(-26 + i * 18, -8, z, 15, 16, 12, c)
+    s.box(-30, -14, 40, 60, 28, 2, '#B0BEC5')
+
+
+@icone(DEVOPS, 'infrastructure-as-code', 'Infrastructure as Code', mag=1.1)
+def _(s):
+    s.box(10, -10, 0, 22, 20, 30, '#37474F', top='#455A64')
+    for i in range(3):
+        fy(s, 13, 29, 4 + i * 8, 9 + i * 8, 10, '#263238')
+        leds_y(s, [26], 10, 6.5 + i * 8, ['#43A047'])
+    x0, x1, z0, z1, y = doc_y(s, -14, 4, 24, 36, col='#263238')
+    lines_y(s, x0 + 3, x1 - 3, z1 - 8, 7, y, cols=('#81C784', '#4FC3F7', '#FFB74D'), gap=3.6, w=1.3, indent=(0, 3, 3, 6, 3, 0, 3))
+    arrow_flat(s, -1, 14, 0, 10, '#FB8C00')
+
+
+@icone(DEVOPS, 'gestion-configuration', 'Gestion de configuration', mag=1.2)
+def _(s):
+    slab_y(s, gear_pts(-8, 18, 14, 10.5, 10), -3, 5, '#607D8B')
+    s.ell('y', (-8, 2.05, 18), 4, '#263238', stroke=OUT)
+    slab_y(s, gear_pts(13, 30, 9, 6.6, 8), 2, 5, '#FB8C00')
+    s.ell('y', (13, 7.05, 30), 2.6, '#263238', stroke=OUT)
+
+
+@icone(DEVOPS, 'supervision', 'Supervision / observabilité', mag=1.1)
+def _(s):
+    x0, x1, z0, z1, y = monitor(s, 0, 0, 52, 32)
+    xm = (x0 + x1) / 2
+    for i, h in enumerate((5, 9, 7, 12, 10)):
+        fy(s, x0 + 2 + i * 4, x0 + 5 + i * 4, z0 + 2, z0 + 2 + h, y + .02, '#4FC3F7', stroke=None)
+    screen_curve(s, xm + 1, x1 - 2, z0 + 2, z0 + 14, y + .02, lambda t: .5 + .35 * math.sin(t * 9), '#69F0AE', w=1)
+    for i, (lab, c) in enumerate((('99,9 %', '#69F0AE'), ('42 ms', '#FFD740'), ('3 err', '#FF5252'))):
+        fy(s, x0 + 2 + i * 15.5, x0 + 15 + i * 15.5, z1 - 9, z1 - 2, y + .02, '#1C3550', stroke=None)
+        s.text('y', (x0 + 8.5 + i * 15.5, y + .04, z1 - 5.5), lab, 2.8, c)
+
+
+@icone(DEVOPS, 'alerte', 'Alerte / astreinte', mag=1.3)
+def _(s):
+    s.sphere((0, 0, 3), 3, '#C9A227')
+    s.cone('z', (0, 0, 4), 14, 8, 14, '#FBC02D', cap=False)
+    s.ring('z', (0, 0, 4), 15, 12, '#F9A825')
+    s.dome((0, 0, 18), 8, '#FBC02D', squash=.9)
+    s.cyl('z', (0, 0, 25), 1.6, 3, '#C9A227')
+    s.sphere((10, 6, 24), 4.4, '#E53935')
+    s.text('f', (10 + 3.1, 6 + 3.1, 24), '!', 5, '#FFFFFF') if False else None
+
+
+@icone(DEVOPS, 'tests-automatises', 'Tests automatisés', mag=1.2)
+def _(s):
+    x0, x1, z0, z1, y = doc_y(s, 0, 0, 30, 40)
+    s.box(-5, 1.6, 37, 10, 1.4, 5, '#78909C')
+    for i in range(5):
+        z = z1 - 9 - i * 6.4
+        ok = i != 3
+        c = '#43A047' if ok else '#E53935'
+        fy(s, x0 + 3, x0 + 7, z - 2, z + 2, y, c, stroke=None)
+        if ok:
+            s.polyline([(x0 + 3.8, y + .03, z), (x0 + 4.8, y + .03, z - 1.2), (x0 + 6.3, y + .03, z + 1.2)], '#FFFFFF', w=.8)
+        else:
+            s.seg((x0 + 3.8, y + .03, z - 1.2), (x0 + 6.2, y + .03, z + 1.2), '#FFFFFF', w=.8)
+            s.seg((x0 + 3.8, y + .03, z + 1.2), (x0 + 6.2, y + .03, z - 1.2), '#FFFFFF', w=.8)
+        s.seg((x0 + 9, y, z), (x1 - 3 - i * 2, y, z), '#B0BEC5', w=1.4, cap='butt')
+
+
+@icone(DEVOPS, 'deploiement-bleu-vert', 'Déploiement bleu / vert', mag=1.0)
+def _(s):
+    plate(s, -36, -18, 72, 36)
+    for x, c, lab in ((-30, '#1E88E5', 'v1'), (8, '#43A047', 'v2')):
+        s.box(x, -10, 2, 22, 20, 22, c)
+        s.text('y', (x + 11, 10, 13), lab, 7, '#FFFFFF')
+    arrow_flat(s, -6, 0, 26, 12, '#FB8C00')
+
+
+@icone(DEVOPS, 'feature-flag', 'Interrupteur de fonctionnalité (feature flag)', mag=1.3)
+def _(s):
+    slab_y(s, rrect(-18, 4, 18, 22, 9, n=6), -4, 6, '#43A047')
+    s.ell('y', (9, 2.1, 13), 7, '#FFFFFF')
+    s.text('y', (-7, 2.1, 13), 'ON', 6, '#FFFFFF')
+
+
+@icone(DEVOPS, 'agent-ci', "Agent d'exécution CI (runner)", mag=1.1)
+def _(s):
+    _server_unit(s, -30, -20, 0, 60, 40, 10, col='#37474F', bays=6)
+    s.prism([(-6, -8), (8, 0), (-6, 8)], 10, 1.4, '#43A047')
+
+
+@icone(DEVOPS, 'tableau-kanban', 'Tableau Kanban', mag=1.05)
+def _(s):
+    s.box(-32, -3, 0, 2, 2, 8, '#78909C') if False else None
+    slab_y(s, rrect(-30, 2, 30, 40, 1.5), -2, 2.5, '#FAFAFA')
+    y = .55
+    cols = (('À faire', '#FFF59D'), ('En cours', '#90CAF9'), ('Fait', '#A5D6A7'))
+    for i, (lab, c) in enumerate(cols):
+        x = -28 + i * 19.3
+        s.text('y', (x + 9, y, 36.5), lab, 2.8, '#455A64')
+        if i:
+            s.seg((x - 1, y, 4), (x - 1, y, 38), '#CFD8DC', w=.6)
+        for k in range(3 - i % 2):
+            fy(s, x + 1.5, x + 16.5, 28 - k * 8.5, 34 - k * 8.5, y + .02, c, sw=.4)
+
+
+@icone(DEVOPS, 'suivi-experiences', "Suivi d'expériences ML", mag=1.1)
+def _(s):
+    x0, x1, z0, z1, y = monitor(s, 0, 0, 52, 32)
+    for k, c in enumerate(('#4FC3F7', '#FFB74D', '#81C784', '#F06292')):
+        screen_curve(s, x0 + 2, x1 - 2, z0 + 2, z1 - 3, y, lambda t, k=k: .15 + (.25 + .15 * k) * (1 - math.exp(-5 * t)) + .02 * k,
+                     c, w=1)
+    s.text('y', (x0 + 2, y + .02, z1 - 2.6), 'run 1..4  précision', 2.4, '#B0BEC5', anchor='start')
+
+
+@icone(DEVOPS, 'registre-modeles', 'Registre de modèles', mag=1.0)
+def _(s):
+    for x in (-28, 28):
+        for y in (-12, 12):
+            s.seg((x, y, 0), (x, y, 40), '#78909C', w=1.8, outline=True)
+    for z, labs in ((2, ('v1', 'v2', 'v3')), (22, ('v4', 'v5', 'v6'))):
+        s.box(-30, -14, z - 2, 60, 28, 2, '#B0BEC5')
+        for i, lab in enumerate(labs):
+            s.box(-24 + i * 17, -6, z, 12, 12, 12, '#6A1B9A', top='#8E24AA')
+            s.text('y', (-18 + i * 17, 6, z + 6), lab, 4, '#F3E5F5')
+    s.box(-30, -14, 40, 60, 28, 2, '#B0BEC5')
+
+
+@icone(DEVOPS, 'feature-store', 'Magasin de caractéristiques (feature store)', mag=1.2)
+def _(s):
+    z = dbstack(s, '#00897B')
+    for i in range(3):
+        for j in range(3):
+            fz(s, -7 + i * 5, -3 + i * 5, -7 + j * 5, -3 + j * 5, z + .02, '#B2DFDB', stroke=None)
+
+
+@icone(DEVOPS, 'service-inference', "Service d'inférence (modèle déployé)", mag=1.1)
+def _(s):
+    s.box(-18, -16, 0, 36, 32, 18, '#37474F', top='#455A64')
+    for i in range(3):
+        fy(s, -15, 6, 3 + i * 5, 6.6 + i * 5, 16, '#263238')
+        leds_y(s, [3], 16, 4.8 + i * 5, ['#43A047'])
+    s.box(-10, -10, 18, 20, 20, 18, '#6A1B9A', top='#8E24AA')
+    s.text('y', (0, 10, 27), 'model', 4, '#F3E5F5')
+    arrow_flat(s, 18, 8, 6, 14, '#FB8C00') if False else None
+
+
+@icone(DEVOPS, 'derive-modele', 'Surveillance de dérive (data drift)', mag=1.1)
+def _(s):
+    x0, x1, z0, z1, y = monitor(s, 0, 0, 52, 32)
+    w = x1 - x0
+    for mu, c in ((.35, '#4FC3F7'), (.6, '#FF8A65')):
+        screen_curve(s, x0 + 2, x1 - 2, z0 + 2, z1 - 4, y, lambda t, mu=mu: .05 + .85 * math.exp(-((t - mu) / .12) ** 2), c, w=1.4)
+    s.text('y', (x1 - 3, y + .02, z1 - 2.4), 'dérive ⚠', 2.8, '#FFD740', anchor='end')
+
+
+# =============================================================================
+# CYBERSÉCURITÉ
+# =============================================================================
+
+def _shield(s, col='#2E7D32', inner=None, check=True, y0=-3, t=5, k=1.0):
+    pts = [(-14 * k, 38 * k), (0, 42 * k), (14 * k, 38 * k), (14 * k, 22 * k), (10 * k, 11 * k), (0, 2 * k), (-10 * k, 11 * k),
+           (-14 * k, 22 * k)]
+    slab_y(s, pts, y0, t, col)
+    s.poly([(x * .78, y0 + t + .03, 4 * k + z * .82) for x, z in pts], inner or light(col, .2), stroke=None)
+    if check:
+        s.polyline([(-6 * k, y0 + t + .06, 22 * k), (-1 * k, y0 + t + .06, 16 * k), (8 * k, y0 + t + .06, 29 * k)], '#FFFFFF',
+                   w=2.6 * k)
+
+
+@icone(CYBER, 'bouclier', 'Bouclier de sécurité', mag=1.2)
+def _(s):
+    _shield(s)
+
+
+@icone(CYBER, 'cadenas', 'Cadenas (chiffrement)', mag=1.45)
+def _(s):
+    padlock(s, 0, -2, 0, k=1.3)
+
+
+@icone(CYBER, 'cle', 'Clé (API, secret)', mag=1.3)
+def _(s):
+    s.prism(ngon(-14, 0, 9, 24), 0, 3, '#FBC02D')
+    s.ell('z', (-14, 0, 3), 3.2, '#5D4037')
+    s.prism([(-6, -2), (20, -2), (20, 2), (-6, 2)], 0, 3, '#FBC02D')
+    for x, d in ((12, 5), (17, 3.6)):
+        s.prism([(x, 2), (x + 3, 2), (x + 3, 2 + d), (x, 2 + d)], 0, 3, '#FBC02D')
+
+
+@icone(CYBER, 'certificat', 'Certificat numérique (TLS)', mag=1.2)
+def _(s):
+    x0, x1, z0, z1, y = doc_y(s, 0, 0, 34, 40)
+    s.text('y', (0, y, z1 - 8), 'CERTIFICAT', 3.6, '#37474F')
+    lines_y(s, x0 + 4, x1 - 4, z1 - 14, 3, y, cols=('#B0BEC5',), gap=3.6, w=1.2)
+    s.poly([(7, y + .02, 10), (9.5, y + .02, 2), (11.5, y + .02, 6), (13.5, y + .02, 2), (16, y + .02, 10)], '#C62828')
+    s.ell('y', (11.5, y + .04, 11), 5, '#E53935')
+    s.ell('y', (11.5, y + .06, 11), 3, '#EF9A9A', stroke=None)
+
+
+@icone(CYBER, 'coffre-fort-secrets', 'Coffre-fort à secrets', mag=1.1)
+def _(s):
+    s.box(-18, -16, 0, 36, 32, 38, '#455A64', top='#546E7A')
+    fy(s, -15, 15, 3, 35, 16, '#546E7A')
+    s.cyl('y', (-2, 16, 20), 7, 2, '#B0BEC5', capcol='#CFD8DC')
+    for a in range(0, 360, 30):
+        r = math.radians(a)
+        s.seg((-2 + 6 * math.cos(r), 18.05, 20 + 6 * math.sin(r)), (-2 + 5 * math.cos(r), 18.05, 20 + 5 * math.sin(r)), '#455A64', w=.6)
+    s.seg((-2, 18.1, 20), (-2, 18.1, 24), '#C62828', w=1)
+    s.seg((9, 16.5, 14), (9, 16.5, 26), '#CFD8DC', w=2.4, outline=True)
+    for z in (8, 30):
+        s.box(-17, 15, z - 2, 2, 2, 4, '#263238')
+
+
+@icone(CYBER, 'mur-pare-feu', 'Mur pare-feu', mag=1.0)
+def _(s):
+    s.box(-32, -6, 0, 64, 12, 34, '#C62828', top='#E53935')
+    for k in range(1, 6):
+        z = k * 5.6
+        s.seg((-32, 6.05, z), (32, 6.05, z), '#7F1D1D', w=.8)
+        s.seg((32.05, -6, z), (32.05, 6, z), '#5C1515', w=.8)
+    for k in range(6):
+        off = 0 if k % 2 else 6
+        for x in range(-32 + off, 32, 12):
+            if x > -32:
+                s.seg((x, 6.05, k * 5.6), (x, 6.05, (k + 1) * 5.6), '#7F1D1D', w=.8)
+    for x in (-20, -4, 12, 26):
+        s.cone('z', (x, 0, 34), 3.6, .3, 9 + (x % 7), '#FF9800', cap=False, stroke=OUT)
+
+
+@icone(CYBER, 'sonde-ids', "Sonde de détection d'intrusion (IDS / IPS)", mag=1.1)
+def _(s):
+    s.box(-28, -16, 0, 56, 32, 10, '#263238', top='#37474F')
+    ports_y(s, -24, 16, 2.5, 6, pitch=4.2, w=3.4, h=3.2)
+    leds_y(s, [6, 9, 12], 16, 6, ['#43A047', '#FFB300', '#E53935'])
+    s.ell('z', (6, -2, 10.05), 9, '#ECEFF1')
+    s.ell('z', (6, -2, 10.1), 4.6, '#1E88E5', stroke=None)
+    s.ell('z', (6, -2, 10.15), 2, '#0D1B2A', stroke=None)
+    s.text('y', (20, 16, 6), 'IDS', 3, '#90A4AE')
+
+
+@icone(CYBER, 'soc', 'Centre opérationnel de sécurité (SOC)', mag=.9)
+def _(s):
+    s.box(-38, -10, 0, 76, 26, 20, '#455A64', top='#546E7A')
+    for cx, kind in ((-24, 'map'), (0, 'alert'), (24, 'graph')):
+        x0, x1, z0, z1, y = monitor(s, cx, -2, 22, 16, z0=20)
+        if kind == 'alert':
+            fy(s, x0 + 1, x1 - 1, z0 + 1, z1 - 1, y, '#B71C1C', stroke=None)
+            s.text('y', (cx, y + .02, (z0 + z1) / 2), 'ALERTE', 3.4, '#FFFFFF')
+        elif kind == 'map':
+            for px, pz in ((-3, 4), (2, 7), (5, 3), (-6, 9)):
+                s.ell('y', (cx + px, y + .02, z0 + pz), .9, '#FF5252', stroke=None, n=10)
+        else:
+            screen_curve(s, x0 + 1, x1 - 1, z0 + 1, z1 - 2, y, lambda t: .3 + .5 * abs(math.sin(t * 7)) * t, '#FFD740', w=.8)
+    s.box(-14, 4, 20, 28, 8, 1.4, '#263238')
+
+
+@icone(CYBER, 'logiciel-malveillant', 'Logiciel malveillant (virus)', mag=1.2)
+def _(s):
+    c = (0, 0, 20)
+    dirs = []
+    for i in range(14):
+        z = 1 - 2 * (i + .5) / 14
+        r = math.sqrt(1 - z * z)
+        a = i * 2.39996
+        dirs.append((r * math.cos(a), r * math.sin(a), z))
+    back = [d for d in dirs if d[0] + d[1] + d[2] < 0]
+    front = [d for d in dirs if d[0] + d[1] + d[2] >= 0]
+
+    def spike(d):
+        a = (c[0] + d[0] * 11, c[1] + d[1] * 11, c[2] + d[2] * 11)
+        b = (c[0] + d[0] * 17, c[1] + d[1] * 17, c[2] + d[2] * 17)
+        s.seg(a, b, '#8E1B1B', w=1.6, outline=True)
+        s.sphere(b, 2, '#E53935')
+    for d in back:
+        spike(d)
+    s.sphere(c, 12, '#C62828')
+    for d in front:
+        spike(d)
+
+
+@icone(CYBER, 'attaquant', 'Attaquant (pirate)', mag=1.5)
+def _(s):
+    person(s, -6, -2, '#212121', skin='#2B2B2B', legs='#111111')
+    s.box(2, 2, 0, 20, 12, 8, '#424242', top='#4F4F4F')
+    s.box(5, 4, 8, 14, 8, 1, '#9E9E9E')
+    s.poly([(5, 4, 9), (19, 4, 9), (19, 2.6, 18), (5, 2.6, 18)], '#9E9E9E')
+    s.poly([(6, 3.9, 10), (18, 3.9, 10), (18, 2.7, 17), (6, 2.7, 17)], '#0B1D0B')
+    for i in range(3):
+        za = 16 - i * 2
+        s.seg((8, 3.0 + i * .3, za), (15 - i, 3.0 + i * .3, za), '#69F0AE', w=.7, cap='butt')
+
+
+@icone(CYBER, 'hameconnage', 'Hameçonnage (phishing)', mag=1.2)
+def _(s):
+    slab_y(s, rrect(-20, 0, 20, 26, 2), -2, 3, '#ECEFF1')
+    y = 1.06
+    s.polyline([(-19, y, 25), (0, y, 12), (19, y, 25)], '#90A4AE', w=1.2)
+    s.seg((6, y + 1, 48), (6, y + 1, 22), '#616161', w=.9)
+    s.polyline([(6, y + 1, 22)] + [(6 + 4 * math.sin(math.radians(a)) - 4 * 0, y + 1, 18 + 4 * math.cos(math.radians(a)))
+                                   for a in range(0, 200, 20)], '#9E9E9E', w=1.6, outline=True)
+    s.ell('y', (-11, y + .02, 7), 4, '#E53935')
+    s.text('y', (-11, y + .04, 7), '!', 5, '#FFFFFF')
+
+
+@icone(CYBER, 'authentification-mfa', 'Authentification multifacteur (MFA)', mag=1.2)
+def _(s):
+    slab_y(s, rrect(-12, 0, 12, 44, 3), -2, 3, '#263238')
+    y = 1.05
+    fy(s, -10.4, 10.4, 3, 41, y, '#ECEFF1', stroke=None)
+    s.text('y', (0, y + .02, 33), 'Code', 3, '#607D8B')
+    s.text('y', (0, y + .02, 27), '482 913', 4.6, '#263238')
+    s.ell('y', (0, y + .02, 14), 6, '#43A047', stroke=None)
+    s.polyline([(-3, y + .04, 14), (-.8, y + .04, 11.6), (3.4, y + .04, 16.6)], '#FFFFFF', w=1.4)
+
+
+@icone(CYBER, 'tunnel-vpn', 'Tunnel VPN', mag=.95)
+def _(s):
+    for x0 in (-44, 32):
+        s.box(x0, -9, 0, 12, 18, 22, '#37474F', top='#455A64')
+    s.seg((-32, 0, 11), (32, 0, 11), '#FFB300', w=1.4, dash='3 2')
+    s.cyl('x', (-32, 0, 11), 8, 64, '#4FC3F7', capcol='#B3E5FC', opacity=.4)
+    padlock(s, 0, -2, 20, k=.6)
+
+
+@icone(CYBER, 'sauvegarde', 'Sauvegarde et restauration', mag=1.15)
+def _(s):
+    pts = [(21 * math.cos(math.radians(a)), 21 * math.sin(math.radians(a)), 12) for a in range(150, 470, 10)]
+    s.polyline(pts[:16], '#43A047', w=2.4)
+    z = dbstack(s, '#1E88E5', r=14)
+    s.polyline(pts[15:], '#43A047', w=2.4)
+    e = pts[-1]
+    a = math.radians(470)
+    tx, ty = -math.sin(a), math.cos(a)
+    s.poly([(e[0] + tx * 4, e[1] + ty * 4, 12), (e[0] - ty * 3, e[1] + tx * 3, 12), (e[0] + ty * 3, e[1] - tx * 3, 12)],
+           '#43A047')
+
+
+@icone(CYBER, 'analyse-vulnerabilites', 'Analyse de vulnérabilités', mag=1.25)
+def _(s):
+    for k in (-1, 0, 1):
+        for sgn in (-1, 1):
+            s.seg((-16 + k * 3, -12 + sgn * 3, .1), (-16 + k * 4, -12 + sgn * 7, .1), '#3E2723', w=.8)
+    s.ell('z', (-16, -12, 0), 6, '#6D4C41')
+    s.sphere((-16, -12, 2), 3.6, '#8D6E63')
+    s.seg((10, 4, 6), (18, 4, -2), '#5D4037', w=3, outline=True)
+    s.ring('y', (2, 4, 16), 11, 8.4, '#455A64')
+    s.ell('y', (2, 4, 16), 8.4, '#B3E5FC', stroke=None) if False else None
+    s.poly([(2 + 8.4 * math.cos(math.radians(a)), 4.02, 16 + 8.4 * math.sin(math.radians(a))) for a in range(0, 360, 12)],
+           '#B3E5FC', stroke=None, extra=' fill-opacity=".45"')
+
+
+@icone(CYBER, 'pot-de-miel', 'Pot de miel (honeypot)', mag=1.25)
+def _(s):
+    s.cyl('z', (0, 0, 0), 12, 20, '#F9A825', capcol='#FFB300')
+    s.cyl('z', (0, 0, 20), 9, 3, '#F57F17')
+    s.cyl('z', (0, 0, 23), 11, 3, '#8D6E63', capcol='#A1887F')
+    for a, h in ((30, 7), (55, 4), (75, 9)):
+        r = math.radians(a)
+        x, y = 12.05 * math.cos(r), 12.05 * math.sin(r)
+        s.seg((x, y, 20), (x, y, 20 - h), '#F57F17', w=2.2)
+    s.text('f', (8.6, 8.6, 9), 'HONEYPOT', 2.8, '#5D4037')
+
+
+@icone(CYBER, 'cle-securite', 'Clé de sécurité matérielle (FIDO)', mag=1.7)
+def _(s):
+    s.box(8, -4, .6, 7, 8, 3, SILVER)
+    s.box(-12, -6, 0, 20, 12, 4, '#212121', top='#2B2B2B')
+    s.ell('z', (-3, 0, 4), 3.6, '#C9A227')
+    s.ell('z', (-12, 0, 4), 1.6, '#9E9E9E')
+
+
+# =============================================================================
+# TRAFIC, ROUTES ET VÉHICULES
+# =============================================================================
+BATI = 'Bâtiments et sites'
+IOT = 'IoT et bâtiment connecté'
+TROT, ASPH, LIGNE = '#B9BEC4', '#4A4F55', '#FFFFFF'
+
+
+def _sol(s, L=38):
+    s.box(-L, -L, 0, 2 * L, 2 * L, 3, TROT, top='#C9CED4')
+    return 3
+
+
+def _route_x(s, z, w=16, L=38, centre=True, stop=None):
+    fz(s, -L, L, -w, w, z + .01, ASPH, stroke=None)
+    for y in (-w + 1.6, w - 1.6):
+        s.seg((-L, y, z + .02), (L, y, z + .02), LIGNE, w=.8, cap='butt')
+    if centre:
+        s.seg((-L, 0, z + .02), (L, 0, z + .02), LIGNE, w=.9, cap='butt', dash='4 3')
+
+
+def car(s, x0=0.0, col='#E53935', L=44, w=20, roof=None, glass='#9FD3F2'):
+    hx, hw = L / 2, w / 2
+    for x in (x0 - hx + 10, x0 + hx - 10):
+        s.cyl('y', (x, -hw - 1, 5), 5, 3, '#1E1E1E', capcol='#2B2B2B', n=20)
+    s.box(x0 - hx, -hw, 3, L, w, 9, col)
+    prof = [(x0 - hx + 6, 12), (x0 + hx - 10, 12), (x0 + hx - 16, 20), (x0 - hx + 10, 20)]
+    slab_y(s, prof, -hw + 1.5, w - 3, roof or col)
+    yf = hw - 1.5 + .03
+    s.poly([(x0 - hx + 8, yf, 13), (x0 + hx - 12, yf, 13), (x0 + hx - 16.4, yf, 19), (x0 - hx + 10.6, yf, 19)], glass)
+    s.seg((x0, yf, 13), (x0, yf, 19), roof or col, w=1.4, cap='butt')
+    s.poly([(x0 + hx - 10.7, -hw + 2.6, 12.9), (x0 + hx - 15.3, -hw + 2.6, 19.1), (x0 + hx - 15.3, hw - 2.6, 19.1),
+            (x0 + hx - 10.7, hw - 2.6, 12.9)], glass)
+    fx(s, -hw + 1.5, -hw + 5, 8, 10.5, x0 + hx + .02, '#FFF59D', sw=.4)
+    fx(s, hw - 5, hw - 1.5, 8, 10.5, x0 + hx + .02, '#FFF59D', sw=.4)
+    for x in (x0 - hx + 10, x0 + hx - 10):
+        s.cyl('y', (x, hw - 2, 5), 5, 3, '#1E1E1E', capcol='#2B2B2B', n=20)
+        s.ell('y', (x, hw + 1.05, 5), 2.4, SILVER, stroke=None, n=16)
+
+
+def wheels_y(s, xs, hw, r=5.5, z=5.5):
+    for x in xs:
+        s.cyl('y', (x, hw - 2, z), r, 3, '#1E1E1E', capcol='#2B2B2B', n=20)
+        s.ell('y', (x, hw + 1.05, z), r * .45, SILVER, stroke=None, n=16)
+
+
+@icone(TRAFIC, 'route', 'Route', mag=1.0)
+def _(s):
+    z = _sol(s)
+    _route_x(s, z)
+
+
+@icone(TRAFIC, 'carrefour', 'Carrefour', mag=1.0)
+def _(s):
+    z = _sol(s)
+    fz(s, -38, 38, -16, 16, z + .01, ASPH, stroke=None)
+    fz(s, -16, 16, -38, 38, z + .01, ASPH, stroke=None)
+    for a, b in ((-38, -18), (18, 38)):
+        s.seg((a, 0, z + .02), (b, 0, z + .02), LIGNE, w=.9, cap='butt', dash='4 3')
+        s.seg((0, a, z + .02), (0, b, z + .02), LIGNE, w=.9, cap='butt', dash='4 3')
+    for k in range(6):
+        for sgn in (-1, 1):
+            fz(s, sgn * 18 - 1, sgn * 18 + 1, -14 + k * 5.2, -11.6 + k * 5.2, z + .03, LIGNE, stroke=None) if False else None
+    for sgn in (-1, 1):
+        for k in range(6):
+            yy = -14 + k * 5.2
+            fz(s, sgn * 20 - 2.5, sgn * 20 + 2.5, yy, yy + 2.6, z + .03, LIGNE, stroke=None)
+            fz(s, yy, yy + 2.6, sgn * 20 - 2.5, sgn * 20 + 2.5, z + .03, LIGNE, stroke=None)
+
+
+@icone(TRAFIC, 'carrefour-t', 'Carrefour en T', mag=1.0)
+def _(s):
+    z = _sol(s)
+    fz(s, -38, 38, -16, 16, z + .01, ASPH, stroke=None)
+    fz(s, -16, 16, 16, 38, z + .01, ASPH, stroke=None)
+    s.seg((-38, 0, z + .02), (38, 0, z + .02), LIGNE, w=.9, cap='butt', dash='4 3')
+    s.seg((0, 18, z + .02), (0, 38, z + .02), LIGNE, w=.9, cap='butt', dash='4 3')
+    s.seg((-38, -14.4, z + .02), (38, -14.4, z + .02), LIGNE, w=.8, cap='butt')
+    s.seg((0, 17, z + .02), (16, 17, z + .02), LIGNE, w=1.4, cap='butt')
+
+
+@icone(TRAFIC, 'rond-point', 'Rond-point', mag=1.0)
+def _(s):
+    z = _sol(s)
+    fz(s, -38, 38, -10, 10, z + .01, ASPH, stroke=None)
+    fz(s, -10, 10, -38, 38, z + .01, ASPH, stroke=None)
+    s.ring('z', (0, 0, z + .02), 30, 13, ASPH, stroke=None)
+    s.ell('z', (0, 0, z + .03), 22, 'none', stroke=LIGNE, sw=.6)
+    s.cyl('z', (0, 0, z), 13, 2, '#BDBDBD', capcol='#7CB342')
+    s.cone('z', (0, 0, z + 2), 6, .5, 12, '#43A047', cap=False)
+    s.cyl('z', (0, 0, z + 2), 1, 3, '#6D4C41')
+
+
+@icone(TRAFIC, 'virage', 'Virage', mag=1.0)
+def _(s):
+    z = _sol(s)
+    cx, cy = -38, -38
+    outer = [(cx + 62 * math.cos(math.radians(a)), cy + 62 * math.sin(math.radians(a))) for a in range(0, 91, 6)]
+    inner = [(cx + 30 * math.cos(math.radians(a)), cy + 30 * math.sin(math.radians(a))) for a in range(90, -1, -6)]
+    pts = [p for p in outer + inner if -38 <= p[0] <= 38.01 and -38 <= p[1] <= 38.01] or outer + inner
+    clip = [(max(-38, min(38, x)), max(-38, min(38, y))) for x, y in outer + inner]
+    s.poly([(x, y, z + .01) for x, y in clip], ASPH, stroke=None)
+    s.polyline([(cx + 46 * math.cos(math.radians(a)), cy + 46 * math.sin(math.radians(a)), z + .02) for a in range(0, 91, 5)],
+               LIGNE, w=.9, dash='4 3')
+
+
+@icone(TRAFIC, 'passage-pieton', 'Passage piéton', mag=1.0)
+def _(s):
+    z = _sol(s)
+    _route_x(s, z, centre=False)
+    for k in range(6):
+        yy = -13.5 + k * 5
+        fz(s, -6, 6, yy, yy + 2.6, z + .03, LIGNE, stroke=None)
+
+
+@icone(TRAFIC, 'autoroute', 'Autoroute (2 × 2 voies)', mag=1.0)
+def _(s):
+    s.box(-38, -38, 0, 76, 76, 3, '#7CB342', top='#8BC34A')
+    z = 3
+    for y0, y1 in ((-30, -3), (3, 30)):
+        fz(s, -38, 38, y0, y1, z + .01, ASPH, stroke=None)
+        s.seg((-38, (y0 + y1) / 2, z + .02), (38, (y0 + y1) / 2, z + .02), LIGNE, w=.8, cap='butt', dash='6 4')
+        for y in (y0 + 1.4, y1 - 1.4):
+            s.seg((-38, y, z + .02), (38, y, z + .02), LIGNE, w=.7, cap='butt')
+    s.box(-38, -1.2, z, 76, 2.4, 3.2, '#B0BEC5')
+
+
+@icone(TRAFIC, 'parking', 'Parking', mag=1.0)
+def _(s):
+    z = _sol(s)
+    fz(s, -36, 36, -36, 36, z + .01, ASPH, stroke=None)
+    for y0 in (-34, 14):
+        for k in range(7):
+            x = -33 + k * 11
+            s.seg((x, y0, z + .02), (x, y0 + 20, z + .02), LIGNE, w=.8, cap='butt')
+    s.text('z', (0, 0, z + .03), 'P', 16, '#FFFFFF')
+
+
+@icone(TRAFIC, 'feu-tricolore', 'Feu tricolore', mag=1.15)
+def _(s):
+    s.cast = .5
+    s.cyl('z', (0, 0, 0), 4, 2, '#78909C')
+    pole(s, 0, 0, 36, r=1.6, col='#455A64')
+    s.box(-4.5, -3, 34, 9, 6, 24, '#263238', top='#37474F')
+    for z, c in ((52, '#FF1744'), (45, '#5D4300'), (38, '#1B3D1B')):
+        s.ell('y', (0, 3.05, z), 2.8, c, stroke=OUT, n=20)
+        s.box(-3.4, 3, z + 2.4, 6.8, 2.4, .8, '#263238')
+
+
+@icone(TRAFIC, 'feu-pieton', 'Feu piéton', mag=1.25)
+def _(s):
+    s.cast = .5
+    pole(s, 0, 0, 30, r=1.4, col='#455A64')
+    s.box(-4, -3, 28, 8, 6, 16, '#263238', top='#37474F')
+    fy(s, -2.8, 2.8, 37, 42.6, 3.03, '#5A1010')
+    fy(s, -2.8, 2.8, 29.6, 35.2, 3.03, '#00E676')
+    s.ell('y', (0, 3.06, 34.2), .6, '#1B3D1B', stroke=None, n=8)
+    fy(s, -.5, .5, 30.4, 33.4, 3.06, '#1B3D1B', stroke=None)
+
+
+@icone(TRAFIC, 'panneau-stop', 'Panneau stop', mag=1.25)
+def _(s):
+    s.cast = .5
+    pole(s, 0, 0, 36, r=1.1)
+    slab_y(s, ngon(0, 44, 11, 8, 22.5), 1, 1.2, '#FFFFFF')
+    s.poly([(x, 2.23, z) for x, z in ngon(0, 44, 9.8, 8, 22.5)], '#D32F2F', stroke=None)
+    s.text('y', (0, 2.26, 44), 'STOP', 5.6, '#FFFFFF')
+
+
+@icone(TRAFIC, 'panneau-limitation', 'Panneau de limitation de vitesse', mag=1.25)
+def _(s):
+    s.cast = .5
+    pole(s, 0, 0, 34, r=1.1)
+    slab_y(s, ngon(0, 44, 11, 28), 1, 1.2, '#FFFFFF')
+    s.ell('y', (0, 2.23, 44), 10.4, '#D32F2F', stroke=None)
+    s.ell('y', (0, 2.25, 44), 8, '#FFFFFF', stroke=None)
+    s.text('y', (0, 2.27, 44), '50', 9, '#212121')
+
+
+@icone(TRAFIC, 'panneau-danger', 'Panneau de danger', mag=1.25)
+def _(s):
+    s.cast = .5
+    pole(s, 0, 0, 34, r=1.1)
+    slab_y(s, ngon(0, 44, 13, 3, 90), 1, 1.2, '#FFFFFF')
+    s.poly([(x, 2.23, z) for x, z in ngon(0, 44, 12, 3, 90)], '#D32F2F', stroke=None)
+    s.poly([(x, 2.25, z) for x, z in ngon(0, 44, 7.6, 3, 90)], '#FFFFFF', stroke=None)
+    s.text('y', (0, 2.27, 42.6), '!', 7, '#212121')
+
+
+@icone(TRAFIC, 'panneau-direction', 'Panneau de direction', mag=1.05)
+def _(s):
+    s.cast = .5
+    for x in (-14, 14):
+        pole(s, x, 0, 30, r=1.1)
+    slab_y(s, rrect(-24, 28, 24, 46, 1.5), 1, 1.2, '#1565C0')
+    s.text('y', (-20, 2.25, 41), '← Centre-ville', 4, '#FFFFFF', anchor='start')
+    s.text('y', (-20, 2.25, 33), '→ Aéroport  12', 4, '#FFFFFF', anchor='start')
+
+
+@icone(TRAFIC, 'panneau-message-variable', 'Panneau à message variable', mag=.95)
+def _(s):
+    s.cast = .5
+    for x in (-22, 22):
+        pole(s, x, 0, 32, r=1.6, col='#78909C')
+    s.box(-30, -3, 30, 60, 6, 18, '#263238', top='#37474F')
+    fy(s, -28, 28, 32, 46, 3.02, '#111111')
+    s.text('y', (0, 3.05, 42), 'BOUCHON', 5, '#FFB300')
+    s.text('y', (0, 3.05, 35.5), 'À 2 KM', 5, '#FFB300')
+
+
+@icone(TRAFIC, 'lampadaire', 'Lampadaire', mag=.95)
+def _(s):
+    s.cast = .3
+    s.cyl('z', (0, 0, 0), 3.6, 3, '#78909C')
+    pole(s, 0, 0, 74, r=1.6, col='#607D8B')
+    s.polyline([(0, 0, 72), (6, 0, 76), (18, 0, 77)], '#607D8B', w=2.2, outline=True)
+    s.box(12, -3.5, 74, 14, 7, 3, '#455A64', top='#546E7A')
+    s.poly([(13, -2.5, 74), (25, -2.5, 74), (25, 2.5, 74), (13, 2.5, 74)], '#FFF59D', stroke=None) if False else None
+    fy(s, 13, 25, 74, 75.2, 3.53, '#FFF59D', stroke=None)
+
+
+@icone(TRAFIC, 'radar-vitesse', 'Radar de vitesse', mag=1.05)
+def _(s):
+    s.cast = .45
+    pole(s, 0, 0, 34, r=2, col='#78909C')
+    s.box(-8, -6, 32, 16, 12, 18, '#ECEFF1')
+    fy(s, -6, 6, 38, 47, 6, '#263238')
+    s.ell('y', (-2.5, 6.05, 42.5), 2.6, '#0D1B2A', stroke=OUT, n=16)
+    s.ell('y', (3.2, 6.05, 42.5), 1.8, '#FFF59D', stroke=OUT, n=16)
+    s.text('y', (0, 6.05, 35), 'CONTRÔLE', 2.4, '#455A64')
+
+
+@icone(TRAFIC, 'armoire-carrefour', 'Armoire de contrôle des feux', mag=1.2)
+def _(s):
+    s.box(-12, -9, 0, 24, 18, 4, '#9E9E9E')
+    s.box(-11, -8, 4, 22, 16, 30, '#B0BEC5', top='#CFD8DC')
+    fy(s, -9, 9, 6, 32, 8.02, '#BCC6CC')
+    for z in range(8, 16, 2):
+        s.seg((-7, 8.06, z), (7, 8.06, z), '#90A4AE', w=.8)
+    s.box(6, 8, 18, 1.4, 1.4, 4, '#455A64')
+    fy(s, -6, 2, 24, 29, 8.05, '#FDD835')
+    s.text('y', (-2, 8.08, 26.5), '⚡', 3.6, '#263238')
+
+
+@icone(TRAFIC, 'boucle-detection', 'Boucle de détection', mag=1.0)
+def _(s):
+    z = _sol(s)
+    _route_x(s, z)
+    for y0 in (-12, 3):
+        s.polyline([(-12, y0, z + .03), (4, y0, z + .03), (4, y0 + 9, z + .03), (-12, y0 + 9, z + .03), (-12, y0, z + .03)],
+                   '#FFD54F', w=.9)
+        s.seg((-12, y0 + 4.5, z + .03), (-12, 18, z + .03), '#FFD54F', w=.6, dash='1.5 1')
+    s.box(-18, 22, z, 10, 8, 16, '#B0BEC5', top='#CFD8DC')
+
+
+@icone(TRAFIC, 'barriere-levante', 'Barrière levante', mag=.95)
+def _(s):
+    s.box(-34, -6, 0, 12, 12, 24, '#FBC02D', top='#FDD835')
+    fy(s, -32, -24, 6, 12, 6.03, '#263238')
+    s.seg((-22, 0, 20), (40, 0, 20), '#FFFFFF', w=2.6, outline=True, cap='butt')
+    s.seg((-18, 0, 20), (40, 0, 20), '#E53935', w=2.2, cap='butt', dash='4 4')
+    s.cyl('y', (-22, 6, 20), 2.4, 1.4, '#455A64')
+    s.cbox(40, 0, 0, 3, 3, 18, '#455A64')
+
+
+@icone(TRAFIC, 'abribus', 'Abribus', mag=.9)
+def _(s):
+    for x in (-28, 28):
+        s.box(x - 1, -12, 0, 2, 2, 36, '#607D8B')
+    s.poly([(-28, -11, 3), (28, -11, 3), (28, -11, 34), (-28, -11, 34)], '#B3E5FC', extra=' fill-opacity=".45"')
+    s.box(-20, -8, 8, 40, 6, 2, '#8D6E63')
+    for x in (-16, 16):
+        s.box(x - 1, -7, 0, 2, 4, 8, '#607D8B')
+    s.box(-32, -14, 36, 64, 22, 2.4, '#37474F', top='#455A64')
+    for x in (-28, 28):
+        s.box(x - 1, 6, 0, 2, 2, 36, '#607D8B')
+    fy(s, 30, 36, 18, 34, 8.02, '#FFFFFF') if False else None
+    s.text('y', (0, 8, 37.2), 'ARRÊT DE BUS', 2.8, '#FFFFFF')
+
+
+@icone(TRAFIC, 'horodateur', 'Horodateur', mag=1.3)
+def _(s):
+    s.box(-8, -6, 0, 16, 12, 6, '#455A64')
+    s.box(-7, -5, 6, 14, 10, 30, '#1E88E5', top='#42A5F5')
+    fy(s, -5, 5, 26, 33, 5.02, '#B2EBF2')
+    s.text('y', (0, 5.05, 29.5), '1 h', 3, '#263238')
+    for i in range(3):
+        for j in range(2):
+            fy(s, -4 + i * 3, -2 + i * 3, 18 + j * 3, 20 + j * 3, 5.03, '#ECEFF1', stroke=None)
+    fy(s, -4, 4, 10, 12, 5.03, '#263238', stroke=None)
+    s.text('y', (0, 5.05, 38), 'P', 6, '#FFFFFF') if False else None
+
+
+@icone(TRAFIC, 'cone-chantier', 'Cône de chantier', mag=1.6)
+def _(s):
+    s.box(-8, -8, 0, 16, 16, 1.6, '#263238', top='#37474F')
+    s.cone('z', (0, 0, 1.6), 6, .9, 22, '#FF6D00', cap=False)
+    s.cone('z', (0, 0, 9), 4.3, 3.1, 5, '#FFFFFF', cap=False)
+    s.cone('z', (0, 0, 17), 2.5, 1.6, 3, '#FFFFFF', cap=False)
+
+
+@icone(TRAFIC, 'glissiere-securite', 'Glissière de sécurité', mag=1.0)
+def _(s):
+    for x in range(-34, 36, 17):
+        s.box(x - 1, -1, 0, 2, 2, 12, '#78909C')
+    s.box(-38, 1, 5, 76, 2, 6, '#B0BEC5', top='#CFD8DC')
+    s.seg((-38, 3.05, 8), (38, 3.05, 8), '#90A4AE', w=1)
+
+
+@icone(TRAFIC, 'borne-appel-urgence', "Borne d'appel d'urgence", mag=1.3)
+def _(s):
+    s.box(-7, -6, 0, 14, 12, 4, '#9E9E9E')
+    s.box(-6, -5, 4, 12, 10, 34, '#FF6F00', top='#FF8F00')
+    fy(s, -4, 4, 26, 34, 5.02, '#FFFFFF')
+    s.text('y', (0, 5.05, 30), 'SOS', 4, '#D32F2F')
+    s.ell('y', (0, 5.03, 18), 3, '#263238', n=16)
+
+
+@icone(TRAFIC, 'voiture', 'Voiture', mag=1.05)
+def _(s):
+    car(s)
+
+
+@icone(TRAFIC, 'taxi', 'Taxi', mag=1.05)
+def _(s):
+    car(s, col='#FDD835')
+    s.cbox(-1, 0, 20, 8, 4, 3, '#FFFFFF')
+    s.text('y', (-1, 2, 21.5), 'TAXI', 2, '#212121')
+
+
+@icone(TRAFIC, 'voiture-police', 'Voiture de police', mag=1.05)
+def _(s):
+    car(s, col='#FFFFFF', roof='#1565C0')
+    fy(s, -22, 22, 6, 9, 10.03, '#1565C0', stroke=None)
+    s.cbox(-4, -3, 20, 4, 4, 2.4, '#1E88E5')
+    s.cbox(-4, 3, 20, 4, 4, 2.4, '#E53935')
+
+
+@icone(TRAFIC, 'vehicule-autonome', 'Véhicule autonome', mag=1.05)
+def _(s):
+    car(s, col='#ECEFF1', roof='#CFD8DC')
+    s.cyl('z', (-3, 0, 20), 3.6, 4, '#263238', capcol='#37474F')
+    s.patch((-3, 0), 3.65, 21, 23, 0, 90, '#4FC3F7')
+
+
+@icone(TRAFIC, 'camionnette', 'Camionnette', mag=1.0)
+def _(s):
+    for x in (-12, 14):
+        s.cyl('y', (x, -11, 5.5), 5.5, 3, '#1E1E1E', n=20)
+    s.box(-24, -10, 3, 34, 20, 26, '#ECEFF1')
+    s.box(10, -10, 3, 14, 20, 14, '#ECEFF1')
+    s.poly([(10, -10, 17), (24, -10, 17), (16, -10, 29), (10, -10, 29)], '#ECEFF1') if False else None
+    slab_y(s, [(10, 17), (24, 17), (16, 29), (10, 29)], -10, 20, '#ECEFF1')
+    s.poly([(17, -8, 18), (22.2, -8, 18), (15.8, -8, 27.6) if False else (16.5, -8, 27), (16.5, 8, 27), (22.2, 8, 18), (17, 8, 18)],
+           '#9FD3F2') if False else None
+    s.poly([(22.6, -8.5, 18.2), (16.6, -8.5, 27.2), (16.6, 8.5, 27.2), (22.6, 8.5, 18.2)], '#9FD3F2')
+    s.poly([(12, 10.03, 18), (20, 10.03, 18), (15.5, 10.03, 26), (12, 10.03, 26)], '#9FD3F2')
+    wheels_y(s, (-12, 14), 10)
+
+
+@icone(TRAFIC, 'ambulance', 'Ambulance', mag=1.0)
+def _(s):
+    for x in (-12, 14):
+        s.cyl('y', (x, -11, 5.5), 5.5, 3, '#1E1E1E', n=20)
+    s.box(-24, -10, 3, 34, 20, 26, '#FFFFFF')
+    slab_y(s, [(10, 3), (24, 3), (24, 17), (16, 29), (10, 29)], -10, 20, '#FFFFFF')
+    fy(s, -24, 24, 9, 12, 10.03, '#E53935', stroke=None)
+    s.poly([(22.6, -8.5, 18.2), (16.6, -8.5, 27.2), (16.6, 8.5, 27.2), (22.6, 8.5, 18.2)], '#9FD3F2')
+    fy(s, -12, -8, 15, 25, 10.04, '#E53935', stroke=None)
+    fy(s, -15, -5, 18, 22, 10.04, '#E53935', stroke=None)
+    s.cbox(4, 0, 29, 6, 10, 2.4, '#1E88E5')
+    wheels_y(s, (-12, 14), 10)
+
+
+@icone(TRAFIC, 'bus', 'Bus', mag=.85)
+def _(s):
+    for x in (-24, 24):
+        s.cyl('y', (x, -12, 6), 6, 3, '#1E1E1E', n=20)
+    s.box(-38, -11, 3, 76, 22, 28, '#1E88E5', top='#42A5F5')
+    for k in range(7):
+        x = -34 + k * 9.6
+        fy(s, x, x + 8.4, 16, 27, 11.03, '#B3E5FC')
+    fy(s, 28, 35, 5, 27, 11.03, '#90CAF9')
+    fx(s, -9, 9, 14, 28, 38.03, '#B3E5FC')
+    fx(s, -6, 6, 29, 30.5, 38.04, '#FFB300', stroke=None)
+    wheels_y(s, (-24, 24), 11, r=6, z=6)
+
+
+@icone(TRAFIC, 'camion', 'Camion poids lourd', mag=.85)
+def _(s):
+    for x in (-30, -20, 26):
+        s.cyl('y', (x, -12, 6), 6, 3, '#1E1E1E', n=20)
+    s.box(-40, -11, 6, 56, 22, 30, '#ECEFF1')
+    s.box(18, -11, 3, 20, 22, 26, '#E53935')
+    fx(s, -8, 8, 16, 26, 38.03, '#9FD3F2')
+    fy(s, 22, 32, 16, 25, 11.03, '#9FD3F2')
+    s.box(16, -11, 3, 2, 22, 4, '#424242')
+    wheels_y(s, (-30, -20, 26), 11, r=6, z=6)
+
+
+@icone(TRAFIC, 'tramway', 'Tramway', mag=.8)
+def _(s):
+    for y in (-6, 6):
+        s.seg((-44, y, 0), (44, y, 0), '#78909C', w=1.4)
+    s.box(-40, -10, 2, 80, 20, 28, '#ECEFF1')
+    fy(s, -40, 40, 2, 8, 10.02, '#C62828', stroke=None)
+    for k in range(8):
+        x = -37 + k * 9.6
+        fy(s, x, x + 8, 14, 26, 10.03, '#263238')
+    fx(s, -8, 8, 12, 28, 40.03, '#263238')
+    s.polyline([(-6, 0, 30), (2, 0, 38), (-4, 0, 44), (8, 0, 44)], '#455A64', w=1.2, outline=True)
+
+
+@icone(TRAFIC, 'moto', 'Moto', mag=1.3)
+def _(s):
+    for x in (-13, 13):
+        s.ring('y', (x, 0, 7), 7, 4.4, '#1E1E1E')
+        s.ell('y', (x, 0, 7), 1.6, SILVER, stroke=None)
+    s.polyline([(-13, 0, 7), (-4, 0, 14), (8, 0, 13), (13, 0, 7)], '#757575', w=1.6, outline=True)
+    s.cbox(0, 0, 10, 12, 7, 6, '#E53935')
+    s.box(-12, -3, 15, 12, 6, 2, '#212121')
+    s.seg((10, 0, 13), (12, 0, 22), '#757575', w=1.6, outline=True)
+    s.seg((12, -5, 22), (12, 5, 22), '#212121', w=1.6, outline=True)
+
+
+@icone(TRAFIC, 'velo', 'Vélo', mag=1.4)
+def _(s):
+    for x in (-12, 12):
+        s.ring('y', (x, 0, 8), 8, 7, '#263238')
+        s.ell('y', (x, 0, 8), 1, SILVER, stroke=None)
+    fr = [(-12, 0, 8), (-2, 0, 8), (-5, 0, 18), (-12, 0, 8)]
+    s.polyline(fr, '#43A047', w=1.4, outline=True)
+    s.polyline([(-2, 0, 8), (9, 0, 18), (-5, 0, 18)], '#43A047', w=1.4, outline=True)
+    s.seg((9, 0, 18), (12, 0, 8), '#43A047', w=1.4, outline=True)
+    s.seg((9, 0, 18), (10, 0, 22), '#43A047', w=1.4, outline=True)
+    s.seg((10, -4, 22), (10, 4, 22), '#263238', w=1.4, outline=True)
+    s.box(-8, -1.5, 20, 6, 3, 1.4, '#263238')
+    s.seg((-5, 0, 18), (-5, 0, 20), '#43A047', w=1.4)
+
+
+@icone(TRAFIC, 'pieton', 'Piéton', mag=1.9)
+def _(s):
+    person(s, 0, 0, '#FB8C00')
+
+
+@icone(TRAFIC, 'drone', 'Drone', mag=1.1)
+def _(s):
+    s.cast = .5
+    z = 18
+    arms = [(-16, -16), (16, -16), (-16, 16), (16, 16)]
+    for x, y in arms:
+        s.seg((0, 0, z), (x, y, z), '#37474F', w=1.8, outline=True)
+    s.cbox(0, 0, z - 3, 12, 12, 6, '#ECEFF1')
+    s.cyl('x', (6, 0, z - 4), 2, 1.6, '#263238', capcol='#4FC3F7')
+    for x, y in arms:
+        s.cyl('z', (x, y, z), 2, 3, '#263238')
+        s.ell('z', (x, y, z + 3.2), 9, '#B0BEC5', stroke='#78909C', sw=.4)
+
+
+# =============================================================================
+# CAMÉRAS ET SÛRETÉ
+# =============================================================================
+
+def bullet(s, ox=0.0, oy=0.0, oz=20.0, k=1.0, col='#F5F5F5', mount=True):
+    if mount:
+        s.box(ox - 15 * k, oy - 5 * k, oz - 6 * k, 2.4 * k, 10 * k, 12 * k, col)
+        s.seg((ox - 12.6 * k, oy, oz), (ox - 6 * k, oy, oz + 3 * k), dark(col, .25), w=2.6 * k, outline=True)
+    s.cyl('x', (ox - 8 * k, oy, oz + 5 * k), 5 * k, 22 * k, col, capcol='#1A1A1A')
+    s.box(ox - 9 * k, oy - 6 * k, oz + 9 * k, 26 * k, 12 * k, 1.6 * k, col)
+    s.ell('x', (ox + 14.05 * k, oy, oz + 5 * k), 3 * k, '#111111', stroke=None)
+    s.ell('x', (ox + 14.1 * k, oy, oz + 5 * k), 1.3 * k, '#3A5A80', stroke=None)
+
+
+@icone(VIDEO, 'camera-bullet', 'Caméra tube (bullet)', mag=1.4)
+def _(s):
+    bullet(s, 0, 0, 14)
+
+
+@icone(VIDEO, 'camera-thermique', 'Caméra thermique', mag=1.4)
+def _(s):
+    bullet(s, 0, 0, 14, col='#546E7A')
+    s.text('z', (4, 0, 24.7), 'THERMIQUE', 2.4, '#FFB74D')
+
+
+@icone(VIDEO, 'camera-dome', 'Caméra dôme', mag=1.5)
+def _(s):
+    s.cyl('z', (0, 0, 0), 14, 4, '#F5F5F5', capcol='#FFFFFF')
+    s.dome((0, 0, 4), 10.5, '#263238', squash=.8, opacity=.92)
+    s.ring('z', (0, 0, 4), 11.6, 10.5, '#E0E0E0', stroke=None)
+
+
+@icone(VIDEO, 'camera-ptz', 'Caméra motorisée (PTZ)', mag=1.25)
+def _(s):
+    s.cast = .6
+    s.box(-20, -6, 30, 3, 12, 16, '#ECEFF1')
+    s.polyline([(-17, 0, 40), (0, 0, 40), (0, 0, 34)], '#CFD8DC', w=3, outline=True)
+    s.cyl('z', (0, 0, 25), 8, 9, '#ECEFF1', capcol='#FFFFFF')
+    s.sphere((0, 0, 21), 7.6, '#263238')
+    s.ell('x', (6.2, 2, 19.5), 2, '#3A5A80', stroke=None) if False else None
+
+
+@icone(VIDEO, 'camera-fisheye', 'Caméra panoramique 360°', mag=1.5)
+def _(s):
+    s.cyl('z', (0, 0, 0), 16, 3.4, '#F5F5F5', capcol='#FFFFFF')
+    s.dome((0, 0, 3.4), 6, '#263238', squash=.7, opacity=.95)
+    for a in range(0, 360, 45):
+        r = math.radians(a)
+        s.ell('z', (12 * math.cos(r), 12 * math.sin(r), 3.45), .7, '#B0BEC5', stroke=None, n=8)
+
+
+@icone(VIDEO, 'camera-mat', 'Caméras sur mât', mag=.95)
+def _(s):
+    s.cast = .35
+    s.cyl('z', (0, 0, 0), 4, 3, '#78909C')
+    pole(s, 0, 0, 70, r=1.8, col='#607D8B')
+    s.box(-1.5, -12, 66, 3, 24, 2.4, '#607D8B')
+    for y in (-9, 9):
+        bullet(s, 8, y, 60, k=.55, mount=False)
+        s.seg((0, y, 67), (4, y, 64), '#607D8B', w=1.4, outline=True)
+
+
+@icone(VIDEO, 'camera-solaire-4g', 'Caméra autonome solaire 4G', mag=.95)
+def _(s):
+    s.cast = .35
+    s.cyl('z', (0, 0, 0), 4, 3, '#78909C')
+    pole(s, 0, 0, 72, r=1.6, col='#607D8B')
+    s.poly([(-12, -10, 66), (12, -10, 66), (12, 10, 78), (-12, 10, 78)], '#1C3D7A')
+    for k in range(1, 4):
+        s.seg((-12 + k * 6, -10, 66), (-12 + k * 6, 10, 78), '#5C7FBF', w=.5)
+    bullet(s, 6, 0, 50, k=.55, mount=False)
+    s.seg((0, 0, 55), (2, 0, 54), '#607D8B', w=1.4)
+    s.cbox(-4, 0, 40, 6, 8, 8, '#ECEFF1')
+    s.cyl('z', (-4, 3, 48), .8, 10, '#263238')
+
+
+@icone(VIDEO, 'camera-lapi', 'Caméra de lecture de plaques (LAPI)', mag=1.1)
+def _(s):
+    s.cast = .5
+    s.cyl('z', (0, 0, 0), 4, 3, '#78909C')
+    pole(s, 0, 0, 38, r=1.6, col='#607D8B')
+    s.box(-6, -7, 38, 22, 14, 12, '#37474F', top='#455A64')
+    fx(s, -5, 5, 40, 48, 16.02, '#111111')
+    for i in range(3):
+        for j in range(2):
+            s.ell('x', (16.05, -3 + i * 3, 42 + j * 4), .9, '#B71C1C', stroke=None, n=8)
+    slab_y(s, rrect(-16, 20, 4, 27, 1), 10, 1, '#FFFFFF')
+    s.text('y', (-6, 11.05, 23.5), 'AB-123-CD', 3, '#212121')
+
+
+@icone(VIDEO, 'enregistreur-nvr', 'Enregistreur vidéo (NVR)', mag=1.1)
+def _(s):
+    s.box(-28, -18, 0, 56, 36, 9, '#212121', top='#2B2B2B')
+    leds_y(s, [-22, -19, -16, -13], 18, 4.5, ['#43A047', '#43A047', '#1E88E5', '#FFB300'])
+    for i in range(4):
+        fy(s, 0 + i * 6, 5 + i * 6, 2, 7, 18.02, '#141414', stroke=None)
+    s.text('z', (0, 0, 9), 'NVR 16 canaux', 4, '#9E9E9E')
+
+
+@icone(VIDEO, 'mur-images', "Mur d'images", mag=.95)
+def _(s):
+    s.box(-38, -5, 0, 76, 10, 6, '#455A64')
+    s.box(-36, -3, 6, 72, 6, 42, '#212121', top='#2B2B2B')
+    scenes = ['#37474F', '#455A64', '#263238', '#3E2723', '#1B5E20', '#0D47A1']
+    k = 0
+    for r in range(2):
+        for c in range(3):
+            x0, z0 = -35 + c * 23.6, 7 + r * 20.6
+            fy(s, x0, x0 + 22.6, z0, z0 + 19.6, 3.02, scenes[k], sw=.5)
+            fy(s, x0 + 3, x0 + 10, z0 + 2, z0 + 9, 3.04, '#90A4AE', stroke=None)
+            fy(s, x0 + 12, x0 + 20, z0 + 2, z0 + 6, 3.04, '#78909C', stroke=None)
+            s.ell('y', (x0 + 20.5, 3.05, z0 + 17.5), .7, '#E53935', stroke=None, n=8)
+            k += 1
+
+
+@icone(VIDEO, 'poste-videosurveillance', 'Poste de vidéosurveillance', mag=.9)
+def _(s):
+    s.box(-38, -10, 0, 76, 26, 20, '#455A64', top='#546E7A')
+    for cx in (-24, 0, 24):
+        x0, x1, z0, z1, y = monitor(s, cx, -2, 22, 16, z0=20, scr='#263238')
+        xm, zm = (x0 + x1) / 2, (z0 + z1) / 2
+        for dx, dz in ((-1, 1), (1, 1), (-1, -1), (1, -1)):
+            fy(s, xm + (dx - 1) * 4.6 / 2 + (0 if dx < 0 else 4.6) - 2.3, xm + (dx - 1) * 4.6 / 2 + (0 if dx < 0 else 4.6) + 2.1,
+               zm + (dz - 1) * 3.2 / 2 + (0 if dz < 0 else 3.2) - 1.6, zm + (dz - 1) * 3.2 / 2 + (0 if dz < 0 else 3.2) + 1.4, y + .02,
+               '#546E7A', stroke=None)
+    s.box(-14, 4, 20, 28, 8, 1.4, '#263238')
+
+
+@icone(VIDEO, 'interphone-video', 'Interphone vidéo', mag=1.35)
+def _(s):
+    slab_y(s, rrect(-9, 0, 9, 36, 2), -2, 3, '#455A64')
+    y = 1.05
+    s.ell('y', (0, y, 31), 2.4, '#111111')
+    fy(s, -6, 6, 16, 26, y, '#0D1B2A')
+    fy(s, -5, 5, 17, 25, y + .02, '#4FC3F7', stroke=None)
+    s.ell('y', (0, y, 9), 3.4, '#B0BEC5')
+    for k in range(4):
+        s.seg((-4 + k * 2.6, y, 3), (-4 + k * 2.6, y, 5.6), '#263238', w=.6)
+
+
+@icone(VIDEO, 'lecteur-badge', "Lecteur de badge (contrôle d'accès)", mag=1.45)
+def _(s):
+    slab_y(s, rrect(-8, 0, 8, 26, 2), -2, 3, '#263238')
+    y = 1.05
+    for r in (3, 5.5, 8):
+        s.polyline([(r * math.cos(math.radians(a)), y, 13 + r * math.sin(math.radians(a))) for a in range(-50, 51, 10)],
+                   '#90A4AE', w=.9)
+    s.ell('y', (0, y, 13), 1.4, '#90A4AE', stroke=None, n=10)
+    s.ell('y', (0, y, 23), 1, '#43A047', stroke=None, n=10)
+    s.ell('y', (0, y, 4), 1, '#E53935', stroke=None, n=10) if False else None
+
+
+@icone(VIDEO, 'lecteur-biometrique', 'Lecteur biométrique (empreinte)', mag=1.4)
+def _(s):
+    slab_y(s, rrect(-9, 0, 9, 34, 2), -2, 3, '#37474F')
+    y = 1.05
+    fy(s, -6, 6, 24, 31, y, '#0D1B2A')
+    s.text('y', (0, y + .02, 27.5), 'OK', 3, '#69F0AE')
+    s.ell('y', (0, y, 12), 6, '#ECEFF1')
+    for r in (1.2, 2.4, 3.6, 4.8):
+        s.ell('y', (0, y + .02, 12), r, 'none', stroke='#78909C', sw=.5, n=24)
+
+
+@icone(VIDEO, 'tourniquet', "Tourniquet d'accès", mag=1.1)
+def _(s):
+    s.box(-8, -12, 0, 16, 24, 30, '#B0BEC5', top='#CFD8DC')
+    fy(s, -4, 4, 22, 27, 12.02, '#263238')
+    s.ell('y', (0, 12.05, 24.5), 1.2, '#43A047', stroke=None, n=10)
+    for a in (90, 210, 330):
+        r = math.radians(a)
+        s.seg((8, 0, 22), (8 + 0.0, 16 * math.cos(r), 22 + 16 * math.sin(r)), '#ECEFF1', w=2.2, outline=True)
+    s.cyl('x', (8, 0, 22), 3.4, 3, '#78909C')
+
+
+@icone(VIDEO, 'barriere-infrarouge', 'Barrière infrarouge', mag=1.0)
+def _(s):
+    for x in (-32, 30):
+        s.box(x, -3, 0, 4, 6, 34, '#263238', top='#37474F')
+    for z in (8, 16, 24, 31):
+        s.seg((-28, 0, z), (30, 0, z), '#FF1744', w=.7, dash='2 2')
+
+
+@icone(VIDEO, 'detecteur-mouvement', 'Détecteur de mouvement (IRP)', mag=1.6)
+def _(s):
+    s.box(-8, -4, 0, 16, 8, 20, '#FAFAFA')
+    s.dome((0, 4, 9), 5, '#ECEFF1', squash=.6) if False else None
+    s.cyl('y', (0, 4, 10), 5, 2.4, '#ECEFF1', capcol='#FFFFFF')
+    s.ell('y', (0, 6.45, 10), 3.4, '#E0E0E0', stroke='#BDBDBD', n=20)
+    s.ell('y', (5, 4.05, 17), .7, '#E53935', stroke=None, n=8)
+
+
+@icone(VIDEO, 'detecteur-fumee', 'Détecteur de fumée', mag=1.5)
+def _(s):
+    s.cyl('z', (0, 0, 0), 14, 4, '#FAFAFA', capcol='#FFFFFF')
+    s.cyl('z', (0, 0, 4), 10, 2, '#F5F5F5', capcol='#FFFFFF')
+    for a in range(0, 360, 30):
+        r = math.radians(a)
+        s.seg((11.5 * math.cos(r), 11.5 * math.sin(r), 4), (11.5 * math.cos(r), 11.5 * math.sin(r), 2), '#BDBDBD', w=.6) if False else None
+    s.ell('z', (5, 5, 6.02), 1, '#E53935', stroke=None, n=10)
+    s.ell('z', (0, 0, 6.02), 4, 'none', stroke='#BDBDBD', sw=.5)
+
+
+@icone(VIDEO, 'centrale-alarme', "Centrale d'alarme (clavier)", mag=1.4)
+def _(s):
+    slab_y(s, rrect(-12, 0, 12, 30, 2), -2, 3, '#ECEFF1')
+    y = 1.05
+    fy(s, -9, 9, 21, 27, y, '#0D1B2A')
+    s.text('y', (0, y + .02, 24), 'ARMÉ', 3, '#FF5252')
+    for r in range(4):
+        for c in range(3):
+            fy(s, -7 + c * 5, -3.4 + c * 5, 3 + r * 4.4, 6.2 + r * 4.4, y, '#B0BEC5', sw=.4)
+    s.ell('y', (9, y, 3.6), .9, '#43A047', stroke=None, n=8) if False else None
+
+
+# =============================================================================
+# BÂTIMENTS ET SITES
+# =============================================================================
+
+def _windows_y(s, x0, x1, z0, z1, y, nx, nz, col='#90CAF9'):
+    wx = (x1 - x0) / nx
+    wz = (z1 - z0) / nz
+    for i in range(nx):
+        for j in range(nz):
+            fy(s, x0 + i * wx + wx * .2, x0 + (i + 1) * wx - wx * .2, z0 + j * wz + wz * .25, z0 + (j + 1) * wz - wz * .15, y + .02,
+               col, sw=.4)
+
+
+def _windows_x(s, y0, y1, z0, z1, x, ny, nz, col='#64B5F6'):
+    wy = (y1 - y0) / ny
+    wz = (z1 - z0) / nz
+    for i in range(ny):
+        for j in range(nz):
+            fx(s, y0 + i * wy + wy * .2, y0 + (i + 1) * wy - wy * .2, z0 + j * wz + wz * .25, z0 + (j + 1) * wz - wz * .15, x + .02,
+               col, sw=.4)
+
+
+@icone(BATI, 'maison', 'Maison', mag=.95)
+def _(s):
+    s.box(-22, -16, 0, 44, 32, 22, '#FFF3E0', top='#FFF8EE')
+    s.poly([(22, -16, 22), (22, 16, 22), (22, 0, 34)], dark('#FFF3E0', .3))
+    s.poly([(-24, 18, 21), (24, 18, 21), (24, 0, 36), (-24, 0, 36)], '#C62828')
+    s.poly([(24, 18, 21), (24, 0, 36), (24, 0, 37.6), (24, 18, 22.6)], '#8E1B1B')
+    fy(s, -4, 4, 0, 13, 16.02, '#6D4C41')
+    for x in (-16, 9):
+        fy(s, x, x + 7, 8, 15, 16.02, '#90CAF9')
+    fx(s, -6, 6, 8, 15, 22.02, '#64B5F6')
+    s.box(-14, -6, 28, 5, 5, 10, '#8D6E63')
+
+
+@icone(BATI, 'immeuble-bureaux', 'Immeuble de bureaux', mag=.72)
+def _(s):
+    s.cast = .45
+    s.box(-18, -18, 0, 36, 36, 86, '#B0BEC5', top='#CFD8DC')
+    _windows_y(s, -16, 16, 4, 84, 18, 5, 12)
+    _windows_x(s, -16, 16, 4, 84, 18, 5, 12)
+    s.box(-10, -10, 86, 20, 20, 5, '#90A4AE')
+    fy(s, -5, 5, 0, 7, 18.03, '#37474F')
+
+
+@icone(BATI, 'usine', 'Usine', mag=.85)
+def _(s):
+    s.cast = .5
+    s.cyl('z', (-24, -14, 0), 4, 58, '#8D6E63', capcol='#5D4037')
+    s.box(-34, -20, 0, 68, 40, 20, '#B0BEC5', top='#CFD8DC')
+    for x in (-34, -11, 12):
+        slab_y(s, [(x, 20), (x + 22, 20), (x + 22, 32)], -20, 40, '#90A4AE')
+        s.poly([(x + 22.02, -18, 21), (x + 22.02, 18, 21), (x + 22.02, 18, 30.5), (x + 22.02, -18, 30.5)], '#81D4FA')
+    for x in (-26, -8, 10):
+        fy(s, x, x + 12, 0, 13, 20.02, '#78909C')
+        for k in range(1, 6):
+            s.seg((x, 20.05, k * 2.2), (x + 12, 20.05, k * 2.2), '#607D8B', w=.5)
+
+
+@icone(BATI, 'entrepot', 'Entrepôt logistique', mag=.85)
+def _(s):
+    s.box(-36, -24, 0, 72, 48, 24, '#CFD8DC', top='#ECEFF1')
+    for x in (-30, -12, 6, 24):
+        fy(s, x, x + 12, 0, 14, 24.02, '#78909C')
+        for k in range(1, 7):
+            s.seg((x, 24.05, k * 2), (x + 12, 24.05, k * 2), '#607D8B', w=.5)
+    s.box(-36, 24, 15, 72, 4, 1.4, '#455A64')
+    fx(s, -20, 20, 18, 22, 36.02, '#1565C0', stroke=None)
+    s.text('x', (36.05, 0, 20), 'LOGISTIQUE', 3, '#FFFFFF') if False else None
+
+
+@icone(BATI, 'centre-de-donnees', 'Centre de données (bâtiment)', mag=.85)
+def _(s):
+    s.box(-36, -24, 0, 72, 48, 22, '#ECEFF1')
+    fy(s, -36, 36, 10, 13, 24.02, '#1E88E5', stroke=None)
+    fy(s, -6, 6, 0, 9, 24.02, '#455A64')
+    for x in (-28, -10, 8):
+        for y in (-16, 2):
+            s.box(x, y, 22, 14, 12, 5, '#B0BEC5', top='#CFD8DC')
+            s.ell('z', (x + 7, y + 6, 27.02), 4.4, '#455A64')
+    s.text('y', (20, 24.05, 17), 'DATACENTER', 3.4, '#455A64')
+
+
+@icone(BATI, 'hopital', 'Hôpital', mag=.85)
+def _(s):
+    s.box(-30, -22, 0, 60, 44, 40, '#FAFAFA')
+    _windows_y(s, -28, 28, 4, 38, 22, 7, 4, col='#B3E5FC')
+    _windows_x(s, -20, 20, 4, 38, 30, 4, 4, col='#81D4FA')
+    s.box(-10, -10, 40, 20, 20, 1, '#B0BEC5')
+    fz(s, -2.5, 2.5, -8, 8, 41.02, '#E53935', stroke=None)
+    fz(s, -8, 8, -2.5, 2.5, 41.02, '#E53935', stroke=None)
+
+
+@icone(BATI, 'commerce', 'Commerce / boutique', mag=.95)
+def _(s):
+    s.box(-24, -16, 0, 48, 32, 30, '#FFF3E0', top='#FFF8EE')
+    fy(s, -20, 6, 2, 18, 16.02, '#B3E5FC')
+    fy(s, 10, 20, 0, 18, 16.02, '#6D4C41')
+    stripes = ['#E53935', '#FFFFFF']
+    for k in range(8):
+        x = -24 + k * 6
+        s.poly([(x, 16, 24), (x + 6, 16, 24), (x + 6, 24, 19), (x, 24, 19)], stripes[k % 2], sw=.5)
+    fy(s, -16, 16, 25, 29, 16.02, '#263238')
+    s.text('y', (0, 16.05, 27), 'BOUTIQUE', 3, '#FFFFFF')
+
+
+@icone(BATI, 'ecole', 'École / université', mag=.9)
+def _(s):
+    s.box(-30, -18, 0, 60, 36, 26, '#FFE0B2', top='#FFECCF')
+    s.poly([(-8, 18, 26), (8, 18, 26), (0, 18, 36)], '#E65100')
+    _windows_y(s, -28, 28, 4, 24, 18, 6, 2)
+    fy(s, -4, 4, 0, 10, 18.03, '#6D4C41')
+    pole(s, 22, 10, 22, r=.6, z0=26)
+    s.poly([(22, 10, 46), (30, 10, 44), (22, 10, 42)], '#1E88E5')
+
+
+# =============================================================================
+# IOT ET BÂTIMENT CONNECTÉ
+# =============================================================================
+
+@icone(IOT, 'capteur-iot', 'Capteur IoT sans fil', mag=1.5)
+def _(s):
+    s.box(-9, -6, 0, 18, 12, 14, '#FAFAFA')
+    for k in range(4):
+        s.seg((-6 + k * 3, 6.05, 3), (-6 + k * 3, 6.05, 8), '#BDBDBD', w=1)
+    s.ell('y', (5, 6.05, 11), .8, '#43A047', stroke=None, n=10)
+    s.cyl('z', (6, -3, 14), .9, 10, '#263238')
+    wifi_y(s, -2, 0, 20, '#1E88E5', k=2, r0=2.5, step=2.6, w=1.2)
+
+
+@icone(IOT, 'passerelle-iot', 'Passerelle IoT', mag=1.3)
+def _(s):
+    s.box(-16, -10, 0, 32, 20, 10, '#ECEFF1')
+    leds_y(s, [-10, -7, -4, -1], 10, 5, ['#43A047', '#1E88E5', '#1E88E5', '#FFB300'])
+    for x in (-12, 12):
+        s.cyl('z', (x, -6, 10), 1.6, 22, '#263238')
+    s.text('z', (0, 2, 10), 'IoT', 4.4, '#607D8B')
+
+
+@icone(IOT, 'thermostat-connecte', 'Thermostat connecté', mag=1.5)
+def _(s):
+    s.box(-12, -3, 0, 24, 2, 24, '#ECEFF1') if False else None
+    s.cyl('y', (0, -2, 14), 12, 4, '#ECEFF1', capcol='#FAFAFA')
+    s.ell('y', (0, 2.05, 14), 9, '#263238')
+    s.ring('y', (0, 2.08, 14), 9, 7.8, '#FB8C00', stroke=None)
+    s.text('y', (0, 2.1, 14), '21°', 6, '#FFFFFF')
+
+
+@icone(IOT, 'prise-connectee', 'Prise connectée', mag=1.6)
+def _(s):
+    s.box(-8, -8, 0, 16, 16, 14, '#FAFAFA')
+    s.ell('y', (0, 8.05, 8), 5, '#EEEEEE')
+    for x in (-2, 2):
+        s.ell('y', (x, 8.1, 8), .9, '#424242', stroke=None, n=8)
+    s.ell('z', (4, -4, 14.02), 1.2, '#1E88E5', stroke=None, n=10)
+
+
+@icone(IOT, 'serrure-connectee', 'Serrure connectée', mag=1.4)
+def _(s):
+    slab_y(s, rrect(-8, 0, 8, 34, 3), -2, 3, '#37474F')
+    y = 1.05
+    for r in range(4):
+        for c in range(3):
+            s.ell('y', (-4 + c * 4, y, 24 - r * 4), 1.2, '#4FC3F7', stroke=None, n=10)
+    s.seg((-3, y + 1, 6), (6, y + 1, 6), '#B0BEC5', w=2.4, outline=True)
+    s.ell('y', (-4, y, 6), 2.4, '#B0BEC5')
+
+
+@icone(IOT, 'station-meteo', 'Station météo', mag=1.0)
+def _(s):
+    s.cast = .4
+    s.cyl('z', (0, 0, 0), 4, 3, '#78909C')
+    pole(s, 0, 0, 60, r=1.4, col='#607D8B')
+    s.box(-1, -14, 56, 2, 28, 1.6, '#607D8B')
+    s.cyl('z', (0, -12, 57.6), .6, 6, '#455A64')
+    for a in (0, 120, 240):
+        r = math.radians(a)
+        s.seg((0, -12, 63.6), (5 * math.cos(r), -12 + 5 * math.sin(r), 63.6), '#455A64', w=.8)
+        s.sphere((5 * math.cos(r), -12 + 5 * math.sin(r), 63.6), 1.6, '#ECEFF1')
+    s.cyl('z', (0, 12, 57.6), 3, 6, '#ECEFF1')
+    for k in range(4):
+        s.cyl('z', (0, 0, 34 + k * 3), 5 - k * .4, 2, '#FAFAFA')
+    s.poly([(-8, -6, 44), (8, -6, 44), (8, 6, 50), (-8, 6, 50)], '#1C3D7A')
+
+
+@icone(IOT, 'traceur-gps', 'Traceur GPS', mag=1.8)
+def _(s):
+    s.stadium(0, 0, 0, 12, 7, 6, '#263238', top='#37474F')
+    s.ell('z', (0, 0, 6.02), 2.2, '#43A047', stroke=None, n=12)
+    s.text('z', (-8, 0, 6.03), 'GPS', 3, '#90A4AE')
+
+
+@icone(IOT, 'balise-ble', 'Balise Bluetooth (beacon)', mag=1.9)
+def _(s):
+    s.cyl('z', (0, 0, 0), 9, 4, '#ECEFF1', capcol='#FAFAFA')
+    s.ell('z', (0, 0, 4.02), 2.4, '#1E88E5', stroke=None, n=14)
+    wifi_y(s, 0, 0, 9, '#1E88E5', k=2, r0=2.5, step=2.6, w=1.1)
+
+
+@icone(IOT, 'assistant-vocal', 'Assistant vocal (enceinte connectée)', mag=1.5)
+def _(s):
+    s.cyl('z', (0, 0, 0), 10, 22, '#37474F', capcol='#455A64')
+    s.ring('z', (0, 0, 22.02), 9, 7, '#4FC3F7', stroke=None)
+    for z in range(3, 18, 2):
+        s.patch((0, 0), 10.05, z, z + .6, -30, 120, '#263238')
+
+
+@icone(IOT, 'ampoule-connectee', 'Ampoule connectée', mag=1.4)
+def _(s):
+    s.cyl('z', (0, 0, 0), 3, 3, '#424242')
+    s.cyl('z', (0, 0, 3), 6, 10, '#ECEFF1', cap=False)
+    s.cone('z', (0, 0, 13), 6, 8.5, 5, '#FFF8E1', cap=False)
+    s.sphere((0, 0, 26), 11, '#FFE082')
+    wifi_y(s, 0, 0, 40, '#1E88E5', k=2, r0=2.5, step=2.6, w=1.2)
+
+
+@icone(IOT, 'compteur-eau', "Compteur d'eau communicant", mag=1.35)
+def _(s):
+    s.cyl('x', (-20, 0, 8), 3.4, 40, '#B0BEC5')
+    s.cyl('z', (0, 0, 4), 9, 10, '#1E88E5', capcol='#42A5F5')
+    s.ell('z', (0, 0, 14.02), 6.6, '#ECEFF1')
+    s.text('z', (0, 0, 14.03), '0042 m³', 2.8, '#263238')
+    s.cyl('z', (-6, -6, 14), .8, 8, '#263238')
